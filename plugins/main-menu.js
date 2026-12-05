@@ -1,45 +1,18 @@
 // ============================================
-// 🌸 MESH TECH MD - TAP TO SELECT MENU
-// 👑 Single Select + Image + Text
-// 💖 Girl Power Mode: ON
+// 🌸 MESH TECH MD - DYNAMIC COMMAND MENU
+// 👑 Single-select dropdown + paginated command catalogue
 // ============================================
 
 const { mishu, commands } = require('../mishu');
 const { sendInteractiveMessage } = require('gifted-btns');
-const moment = require('moment-timezone');
 const config = require('../config');
-const axios = require('axios');
-const { fakevCard } = require('../lib/fakevCard');
-const { runtime } = require('../lib/functions');
 
 // ============================================
-// 📌 VIDEO & AUDIO URLS
+// 📌 MENU SETTINGS
 // ============================================
-const VIDEO_URLS = [
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video1.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video2.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video3.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video4.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video5.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video6.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video7.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video8.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video9.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video10.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video11.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video12.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video13.mp4',
-    'https://github.com/ArslanMDofficial/ARSLAN-MD-DATA/raw/main/data/menu-video14.mp4'
-];
-
-const AUDIO_URLS = [
-    'https://files.catbox.moe/p314az.mp3',
-    'https://files.catbox.moe/mx2x8j.mp3',
-    'https://files.catbox.moe/vu1pse.mp3',
-    'https://files.catbox.moe/p316az.mp3',
-    'https://files.catbox.moe/5v6e10.mp3'
-];
+const MENU_CATEGORY_PAGE_SIZE = 7;
+const MENU_COMMAND_PAGE_SIZE = 15;
+const MENU_INTERNAL_COMMANDS = new Set(['menucategory', 'menupage']);
 
 // ============================================
 // 📌 CATEGORY IMAGES
@@ -58,216 +31,185 @@ const CATEGORY_IMAGES = {
 };
 
 // ============================================
-// 📌 HELPERS
+// 📌 COMMAND CATALOG HELPERS
 // ============================================
-function formatUptime(seconds) {
-    const d = Math.floor(seconds / (3600 * 24));
-    const h = Math.floor((seconds % (3600 * 24)) / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = Math.floor(seconds % 60);
-    return `${d}d ${h}h ${m}m ${s}s`;
+function getMenuCommandGroups() {
+    const groups = new Map();
+    for (const command of commands) {
+        const pattern = String(command?.pattern || '').trim();
+        if (!pattern || MENU_INTERNAL_COMMANDS.has(pattern.toLowerCase())) continue;
+        const category = String(command.category || 'general').trim() || 'general';
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push(command);
+    }
+
+    return Array.from(groups, ([category, categoryCommands]) => ({ category, commands: categoryCommands }))
+        .sort((a, b) => a.category.localeCompare(b.category))
+        .map((group, index) => ({ ...group, index }));
 }
 
-function getGreeting() {
-    const time = moment().tz('Asia/Karachi').format('HH:mm:ss');
-    if (time < '05:00:00') return 'ɢᴏᴏᴅ ɴɪɢʜᴛ 🌌';
-    if (time < '12:00:00') return 'ɢᴏᴏᴅ ᴍᴏʀɴɪɴɢ 🌄';
-    if (time < '15:00:00') return 'ɢᴏᴏᴅ ᴀғᴛᴇʀɴᴏᴏɴ 🌅';
-    if (time < '18:00:00') return 'ɢᴏᴏᴅ ᴇᴠᴇɴɪɴɢ 🌃';
-    if (time < '20:00:00') return 'ɢᴏᴏᴅ ᴇᴠᴇɴɪɴɢ 🌃';
-    return 'ɢᴏᴏᴅ ɴɪɢʜᴛ 🌌';
+function getMenuPage(value) {
+    const parsed = Number.parseInt(String(value || '1').trim(), 10);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function getRandomItem(arr) {
-    return arr[Math.floor(Math.random() * arr.length)];
+function compactMenuText(value, limit) {
+    const text = String(value || '').replace(/\s+/g, ' ').trim();
+    return Array.from(text).slice(0, limit).join('');
+}
+
+function getMenuAliases(command) {
+    return Array.isArray(command.alias)
+        ? command.alias.filter(Boolean)
+        : (typeof command.alias === 'string' ? command.alias.split(/\s*,\s*/).filter(Boolean) : []);
+}
+
+function getMenuNameCount(commandList) {
+    const names = new Set();
+    for (const command of commandList) {
+        const pattern = String(command.pattern || '').trim().toLowerCase();
+        if (pattern) names.add(pattern);
+        for (const alias of getMenuAliases(command)) names.add(String(alias).trim().toLowerCase());
+    }
+    return names.size;
+}
+
+function formatMenuCommand(command, prefix, index, category = '') {
+    const pattern = String(command.pattern).trim();
+    const usage = compactMenuText(command.use, 50);
+    const aliasValues = getMenuAliases(command);
+    const description = compactMenuText(command.desc, 60);
+    const ownerOnly = command.fromMe ? ' 🔒' : '';
+    const aliasText = aliasValues.length ? ` | aliases: ${aliasValues.map(alias => `${prefix}${alias}`).join(', ')}` : '';
+    const categoryText = category ? ` [${compactMenuText(category, 24)}]` : '';
+    return `${index}. ${prefix}${pattern}${usage ? ` ${usage}` : ''}${aliasText}${ownerOnly}${categoryText}${description ? ` — ${description}` : ''}`;
 }
 
 // ============================================
-// 🎬 MAIN MENU (Random Video + Audio)
+// 📚 DYNAMIC MESH TECH COMMAND MENU
 // ============================================
 mishu({
     pattern: "menu",
     alias: ["help", "cmds", "commands", "allmenu2"],
-    desc: "🌸 Tap to select menu with random video + audio",
+    desc: "Browse all MESH TECH MD commands by category",
     category: "main",
     react: "🌸",
     filename: __filename
-}, async (mishu, mek, m, { from, reply, pushname }) => {
+}, async (sock, mek, m, { from, reply, pushname, q }) => {
+    const prefix = String(config.PREFIX || '.');
+    const groups = getMenuCommandGroups();
+    const totalCommands = groups.reduce((total, group) => total + group.commands.length, 0);
+    const totalNames = getMenuNameCount(groups.flatMap(group => group.commands));
+    const totalPages = Math.max(1, Math.ceil(groups.length / MENU_CATEGORY_PAGE_SIZE));
+    const page = getMenuPage(q);
+
+    if (page > totalPages) {
+        return reply(`MESH TECH MD menu has ${totalPages} category page(s). Use ${prefix}menu 1-${totalPages}.`);
+    }
+
+    const start = (page - 1) * MENU_CATEGORY_PAGE_SIZE;
+    const visibleGroups = groups.slice(start, start + MENU_CATEGORY_PAGE_SIZE);
+    const rows = visibleGroups.map(group => ({
+        title: compactMenuText(group.category.toUpperCase(), 24),
+        description: `${group.commands.length} handlers · ${getMenuNameCount(group.commands)} names`,
+        id: `${prefix}menucategory ${group.index} 1`
+    }));
+
+    rows.push({
+        title: 'ALL COMMANDS',
+        description: `Browse ${totalNames} names across ${totalCommands} handlers`,
+        id: `${prefix}menupage 1`
+    });
+    if (page > 1) {
+        rows.unshift({ title: 'PREVIOUS CATEGORIES', description: 'Go to the previous category page', id: `${prefix}menu ${page - 1}` });
+    }
+    if (page < totalPages) {
+        rows.push({ title: 'MORE CATEGORIES', description: `Category page ${page + 1} of ${totalPages}`, id: `${prefix}menu ${page + 1}` });
+    }
+
+    const headerText = `📘 *MESH TECH MD*\n\n👋 Hello ${compactMenuText(pushname || 'there', 40)}!\n📊 ${totalNames} command names · ${totalCommands} handlers\n📂 ${groups.length} categories · page ${page}/${totalPages}\n\nChoose a category below, or select *ALL COMMANDS* to browse the complete list.\nAliases are listed beside their command where configured.`;
+
     try {
-        // ── Reactions ──────────────────────────────────────────
-        const reactions = ['⏳', '🔄', '⚙️', '✅'];
-        for (const emoji of reactions) {
-            await mishu.sendMessage(from, { react: { text: emoji, key: mek.key } }).catch(() => {});
-            await new Promise(resolve => setTimeout(resolve, 200));
-        }
-
-        // ── Stats ──────────────────────────────────────────────
-        const totalCommands = commands.length;
-        const uptime = runtime(process.uptime());
-        const memory = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2);
-        const botName = config.BOT_NAME || "🌸MESH TECH MD🌸";
-        const ownerName = config.OWNER_NAME || "Meshack Nzuki";
-        const prefix = config.PREFIX || ".";
-        const pushName = pushname || 'User';
-        const pakTime = moment().tz('Asia/Karachi').format('hh:mm:ss A');
-        const pakDate = moment().tz('Asia/Karachi').format('DD/MM/YYYY');
-        const greeting = getGreeting();
-
-        // ── Select Random Video & Audio ──────────────────────
-        const randomVideo = getRandomItem(VIDEO_URLS);
-        const randomAudio = getRandomItem(AUDIO_URLS);
-
-        // ── Build Menu Text ────────────────────────────────────
-        const headerText = `
-╭───────────────────◇
-│ 💕⃝🕊️ MESH TECH MD 💕⃝🕊️
-│㋡━━━━━━━━━━━━━━━━㋡
-││♡⪼ 👤 User: ${pushName}
-││♡⪼ 👑 Owner: ${ownerName}
-││♡⪼ ⏰ Time: ${pakTime}
-││♡⪼ 📅 ${pakDate}
-││♡⪼ ⏳ ${uptime}
-││♡⪼ 📊 Commands: ${totalCommands}
-││♡⪼ 💾 Memory: ${memory} MB
-││♡⪼ 🔧 Prefix: ${prefix}
-││♡⪼ 🌟 ${greeting}
-╰───────────────────○
-❦ MESH TECH MD
-
-💖 *ᴛᴀᴘ ᴛᴏ ᴏᴘᴇɴ ᴍᴇɴᴜ" ʙᴇʟᴏᴡ ᴛᴏ sᴇʟᴇᴄᴛ ᴀ ᴄᴀᴛᴇɢᴏʀʏ*
-        `.trim();
-
-        // ── Context Info ───────────────────────────────────────
-        const contextInfo = {
-            mentionedJid: [m.sender],
-            forwardingScore: 999,
-            isForwarded: true,
-            forwardedNewsletterMessageInfo: {
-                newsletterJid: '120363348739987203@newsletter',
-                newsletterName: '🦋⃟ MESH TECH MD 🦋⃟‌💙࿐',
-                serverMessageId: 143
-            }
-        };
-
-        // ── STEP 1: Send Random Video ─────────────────────────
-        try {
-            const headCheck = await axios.head(randomVideo).catch(() => null);
-            if (headCheck && headCheck.status === 200) {
-                await mishu.sendMessage(from, {
-                    video: { url: randomVideo },
-                    mimetype: 'video/mp4',
-                    ptv: true,
-                    caption: `🌸 *${botName}* 💖\n👑 Welcome ${pushName || 'Princess'}!`,
-                    gifPlayback: false,
-                    contextInfo: contextInfo
-                }, { quoted: fakevCard });
-            }
-        } catch (videoError) {
-            console.log('🌸 Video send skipped:', videoError.message);
-        }
-
-        // ── STEP 2: Send Image + Tap to Select ────────────────
-        const imageUrl = config.MENU_IMAGE_URL || 'https://i.postimg.cc/vHZz7VWG/bot-logo.png';
-
-        // ── Categories ─────────────────────────────────────────
-        const categories = [
-            { id: 'menu_settings', title: '⚙️ ʙᴏᴛ sᴇᴛᴛɪɴɢs' },
-            { id: 'menu_group', title: '🛡 ɢʀᴏᴜᴘ ᴛᴏᴏʟs' },
-            { id: 'menu_islamic', title: '☪️ ɪsʟᴀᴍɪᴄ' },
-            { id: 'menu_text', title: '🎨 ᴛᴇxᴛ ᴇғғᴇᴄᴛs' },
-            { id: 'menu_download', title: '📥 ᴅᴏᴡɴʟᴏᴀᴅᴇʀ' },
-            { id: 'menu_utility', title: '🛠 ᴜᴛɪʟɪᴛʏ' },
-            { id: 'menu_owner', title: '👑 ᴏᴡɴᴇʀ' },
-            { id: 'menu_extra', title: '📌 ᴇxᴛʀᴀ' },
-            { id: 'menu_ai', title: '🤖 ᴀɪ' },
-            { id: 'menu_stalk', title: '👀 sᴛᴀʟᴋ' }
-        ];
-
-        // ── Send Interactive Message ──────────────────────────
-        await sendInteractiveMessage(mishu, from, {
+        await sendInteractiveMessage(sock, from, {
             text: headerText,
-            footer: `💖 ${botName} | ${uptime}`,
+            footer: 'MESH TECH MD',
             interactiveButtons: [
                 {
                     name: 'single_select',
                     buttonParamsJson: JSON.stringify({
-                        title: '🔖 ᴛᴀᴘ ᴛᴏ ᴏᴘᴇɴ ᴍᴇɴᴜ 💻',
+                        title: '📂 BROWSE MENU',
                         sections: [{
-                            title: '📌 ᴄᴀᴛᴇɢᴏʀɪᴇs',
-                            highlight_label: '🔍 sᴇʟᴇᴄᴛ',
-                            rows: categories.map(cat => ({
-                                title: cat.title,
-                                description: `Tap to view ${cat.title} commands`,
-                                id: cat.id
-                            }))
+                            title: 'MESH TECH MD COMMANDS',
+                            rows
                         }]
-                    })
-                },
-                // ── URL Buttons ──────────────────────────
-                {
-                    name: 'cta_url',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: '💖 🄶🅁🄾🅄🄿 ✌︎㋡',
-                        url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4'
-                    })
-                },
-                {
-                    name: 'cta_url',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: '🎀 🄲🄷🄰🄽🄽🄴🄻 ✌︎㋡',
-                        url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VarfjW04tRrmwfb8x306'
-                    })
-                },
-                {
-                    name: 'cta_url',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: '👑 🄾🅆🄽🄴🅁 ✌︎㋡',
-                        url: config.OWNER_LINK || 'https://wa.me/254183215028'
                     })
                 }
             ]
         });
-
-        // ── STEP 3: Send Random Audio ─────────────────────────
-        try {
-            const audioCheck = await axios.head(randomAudio).catch(() => null);
-            if (audioCheck && audioCheck.status === 200) {
-                await mishu.sendMessage(from, {
-                    audio: { url: randomAudio },
-                    mimetype: 'audio/mpeg',
-                    ptt: false,
-                    contextInfo: contextInfo
-                }, { quoted: fakevCard });
-            }
-        } catch (audioError) {
-            console.log('🌸 Audio send skipped:', audioError.message);
-        }
-
-        // ── Reaction ───────────────────────────────────────────
-        await mishu.sendMessage(from, { react: { text: '💖', key: mek.key } });
-
     } catch (error) {
-        console.error('🌸 Menu Error:', error);
-        
-        // ── Fallback: Simple menu ──────────────────────────────
-        try {
-            const fallbackMenu = `
-╭────────────────────◇
-│ 💕⃝🕊️ MESH TECH MD 💕⃝🕊️
-│  ✿━━━━━━━━━━━━━━━✿
-│  ✿ 🤖 Bot: ${config.BOT_NAME || 'MESH TECH MD'}
-│  ✿ 👑 Owner: ${config.OWNER_NAME || 'MESH TECH MD'}
-│  ✿ 📊 Commands: ${commands.length}
-│  ✿ ⏱️ Uptime: ${runtime(process.uptime())}
-│  ✿ 📌 Prefix: ${config.PREFIX || '.'}
-╰────────────────────○
-
-> 🦋⃟ MESH TECH MD 🦋⃟‌💙࿐`;
-            await reply(fallbackMenu);
-        } catch (fallbackError) {
-            reply(`🌸 Error loading menu: ${error.message} 💕`);
-        }
+        console.error('[MESH TECH MD menu]', error.message);
+        const categoryLines = visibleGroups.map(group => `• ${prefix}menucategory ${group.index} 1 — ${group.category} (${group.commands.length})`);
+        const fallback = `📘 MESH TECH MD\n${totalNames} command names across ${totalCommands} handlers · category page ${page}/${totalPages}\n\n${categoryLines.join('\n')}\n• ${prefix}menupage 1 — browse all commands`;
+        return reply(fallback);
     }
+});
+
+mishu({
+    pattern: 'menucategory',
+    desc: 'Show every command in a category',
+    category: 'menu',
+    dontAddCommandList: true,
+    filename: __filename
+}, async (sock, mek, m, { reply, q }) => {
+    const prefix = String(config.PREFIX || '.');
+    const [indexText, pageText] = String(q || '').trim().split(/\s+/);
+    const categoryIndex = Number.parseInt(indexText, 10);
+    const groups = getMenuCommandGroups();
+    const group = Number.isInteger(categoryIndex) ? groups[categoryIndex] : null;
+    if (!group) return reply(`📘 MESH TECH MD\nChoose a category with ${prefix}menu.`);
+
+    const page = getMenuPage(pageText);
+    const pageCount = Math.max(1, Math.ceil(group.commands.length / MENU_COMMAND_PAGE_SIZE));
+    if (page > pageCount) return reply(`📘 ${group.category} has ${pageCount} command page(s).`);
+    const start = (page - 1) * MENU_COMMAND_PAGE_SIZE;
+    const lines = group.commands.slice(start, start + MENU_COMMAND_PAGE_SIZE)
+        .map((command, index) => formatMenuCommand(command, prefix, start + index + 1));
+    const backPage = Math.floor(categoryIndex / MENU_CATEGORY_PAGE_SIZE) + 1;
+    const navigation = [
+        page > 1 ? `Previous: ${prefix}menucategory ${categoryIndex} ${page - 1}` : '',
+        page < pageCount ? `Next: ${prefix}menucategory ${categoryIndex} ${page + 1}` : '',
+        `Categories: ${prefix}menu ${backPage}`
+    ].filter(Boolean).join('\n');
+
+    return reply(`📘 *MESH TECH MD — ${group.category}*\n${getMenuNameCount(group.commands)} command names · ${group.commands.length} handlers · page ${page}/${pageCount}\n\n${lines.join('\n')}\n\n${navigation}`);
+});
+
+mishu({
+    pattern: 'menupage',
+    desc: 'Browse all registered commands by page',
+    category: 'menu',
+    dontAddCommandList: true,
+    filename: __filename
+}, async (sock, mek, m, { reply, q }) => {
+    const prefix = String(config.PREFIX || '.');
+    const allCommands = getMenuCommandGroups().flatMap(group =>
+        group.commands.map(command => ({ command, category: group.category }))
+    );
+    const totalNames = getMenuNameCount(allCommands.map(entry => entry.command));
+    const pageCount = Math.max(1, Math.ceil(allCommands.length / MENU_COMMAND_PAGE_SIZE));
+    const page = getMenuPage(q);
+    if (page > pageCount) return reply(`📘 MESH TECH MD has ${pageCount} all-command page(s).`);
+
+    const start = (page - 1) * MENU_COMMAND_PAGE_SIZE;
+    const lines = allCommands.slice(start, start + MENU_COMMAND_PAGE_SIZE)
+        .map(({ command, category }, index) => formatMenuCommand(command, prefix, start + index + 1, category));
+    const navigation = [
+        page > 1 ? `Previous: ${prefix}menupage ${page - 1}` : '',
+        page < pageCount ? `Next: ${prefix}menupage ${page + 1}` : '',
+        `Categories: ${prefix}menu`
+    ].filter(Boolean).join('\n');
+
+    return reply(`📘 *MESH TECH MD — ALL COMMANDS*\n${totalNames} command names · ${allCommands.length} handlers · page ${page}/${pageCount}\n\n${lines.join('\n')}\n\n${navigation}`);
 });
 
 // ============================================
@@ -644,6 +586,5 @@ mishu({
     }, { quoted: mek });
 });
 
-console.log('🌸 MESH TECH MD - Tap to Select Menu with Image + Text Loaded! 💖');
-console.log('📌 Video URLs: ${VIDEO_URLS.length} | Audio URLs: ${AUDIO_URLS.length}');
-console.log('📌 Category images: ${Object.keys(CATEGORY_IMAGES).length}');
+console.log('🌸 MESH TECH MD - Dynamic command dropdown and pagination loaded!');
+console.log(`📌 Category menu images: ${Object.keys(CATEGORY_IMAGES).length}`);

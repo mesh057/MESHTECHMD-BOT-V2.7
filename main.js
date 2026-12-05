@@ -973,7 +973,14 @@ async function mishuPair(number, res = null, options = {}) {
                 const buttonId = extractButtonId(mek);
                 if (buttonId) {
                     console.log(chalk.yellow(`[ 🔘 ] Button clicked: ${buttonId}`));
-                    const cmd = findCommand(buttonId);
+                    const buttonText = String(buttonId).trim();
+                    const commandPrefix = String(config.PREFIX || '.');
+                    const commandInput = buttonText.startsWith(commandPrefix)
+                        ? buttonText.slice(commandPrefix.length).trim()
+                        : buttonText;
+                    const [buttonCommand, ...buttonArgs] = commandInput.split(/\s+/);
+                    const buttonQuery = buttonArgs.join(' ');
+                    const cmd = findCommand(buttonCommand);
                     if (cmd) {
                         const from = mek.key.remoteJid;
                         const isGroup = from.endsWith("@g.us");
@@ -1006,10 +1013,10 @@ async function mishuPair(number, res = null, options = {}) {
                                 from,
                                 body: buttonId,
                                 isCmd: true,
-                                command: buttonId,
-                                args: [],
-                                q: "",
-                                text: "",
+                                command: buttonCommand,
+                                args: buttonArgs,
+                                q: buttonQuery,
+                                text: buttonQuery,
                                 isGroup,
                                 sender,
                                 senderNumber: cleanNumber(sender),
