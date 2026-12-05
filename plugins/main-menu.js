@@ -197,6 +197,16 @@ mishu({
     const footer = config.BOT_FOOTER || '© Powered by MESH TECH MD';
     const menuText = `${headerText}\n\n╔═❖•⊰ *𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗖𝗔𝗧𝗘𝗚𝗢𝗥𝗜𝗘𝗦* ⊱•❖═╗\n${categoryLines.join('\n')}\n╚══════════════════════╝\n\n📂 Choose a category from the dropdown sent next. The full catalogue is below.\n\n${readmore}\n\n╔═❖•⊰ *𝗙𝗨𝗟𝗟 𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗖𝗔𝗧𝗔𝗟𝗢𝗚𝗨𝗘* ⊱•❖═╗\n${buildCommandCatalogue(groups, prefix)}\n\n> *${footer}*`;
 
+    // Show the configured MESH TECH banner with the primary .menu response.
+    try {
+        await sock.sendMessage(from, {
+            image: { url: config.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg' },
+            caption: `📚 *${config.BOT_NAME || 'MESH TECH MD'} — COMMAND MENU*`
+        }, { quoted: mek });
+    } catch (error) {
+        console.error('[MESH TECH MD menu banner]', error.message);
+    }
+
     // Send usable navigation over ordinary text before attempting WhatsApp's
     // native-flow message; this prevents unsupported/stalled dropdown sends
     // from leaving .menu with no visible reply.
