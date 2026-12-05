@@ -336,6 +336,10 @@ async (mishu, mek, m, { from, reply }) => {
 │  ✿ 📸 .getpp - Get Profile Pic
 │  ✿ 🎵 .lyrics - Song Lyrics
 │  ✿ 🌤️ .weather - Weather Info
+│  ✿ 🌐 .translate <lang> | <text>
+│  ✿ 💱 .currency <amount> <from> <to>
+│  ✿ 🗣️ .speak <text> - Text to speech
+│  ✿ 🔳 .qr <text or URL> - Create QR code
 │  ✿ 🆔 .jid - Get Chat JID
 │  ✿ 💾 .ss - Status Saver
 │  ✿ 👑 .vv - View Once Saver

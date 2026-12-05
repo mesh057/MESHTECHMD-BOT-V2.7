@@ -228,6 +228,8 @@ const userCache = new SmartCache(200, 300000);
 const activeSockets = new Map();
 const socketCreationTime = new Map();
 const processedMessages = new Set();
+const reconnectAttempts = new Map();
+const reconnectTimers = new Map();
 
 // ============================================
 // 🔥 FIX: SESSION STATUS TRACKING (ADDED)
@@ -687,8 +689,22 @@ async function mishuPair(number, res = null, options = {}) {
             generateHighQualityLinkPreview: true,
             syncFullHistory: true,
             markOnlineOnConnect: true,
-            browser: ['Mac OS', 'Safari', '10.15.7'],
+            browser: Browsers.macOS('Chrome'),
             getMessage: async () => ({}),
+        });
+
+        conn.ev.on('creds.update', async () => {
+            try {
+                await saveCreds();
+                if (GITHUB_TOKEN && GITHUB_REPO) {
+                    const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
+                    const creds = JSON.parse(fileContent);
+                    await saveSessionToGitHub(sanitizedNumber, creds, sessionPath);
+                    mishuLog(`💾 Session saved to GitHub for ${sanitizedNumber}`, 'success');
+                }
+            } catch (error) {
+                mishuLog(`Credential persistence failed for ${sanitizedNumber}: ${error.message}`, 'error');
+            }
         });
 
         socketCreationTime.set(sanitizedNumber, Date.now());
@@ -753,18 +769,6 @@ async function mishuPair(number, res = null, options = {}) {
             }
         }
 
-        conn.ev.on('creds.update', async () => {
-            await saveCreds();
-            try {
-                const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
-                const creds = JSON.parse(fileContent);
-                await saveSessionToGitHub(sanitizedNumber, creds, sessionPath);
-                mishuLog(`💾 Session saved to GitHub for ${sanitizedNumber}`, 'success');
-            } catch (e) {
-                console.error('[GitHub] Save error:', e.message);
-            }
-        });
-
         conn.ev.on('messages.update', async (updates) => {
             try {
                 if (config.ANTIDELETE === 'true') {
@@ -779,7 +783,7 @@ async function mishuPair(number, res = null, options = {}) {
         });
 
         conn.ev.on('connection.update', async (update) => {
-            const { connection, lastDisconnect } = update;
+            const { connection } = update;
             if (connection === 'open') {
                 mishuLog(`Connected: ${sanitizedNumber}`, 'success');
                 sessionStatus.set(sanitizedNumber, { 
@@ -790,12 +794,14 @@ async function mishuPair(number, res = null, options = {}) {
                 
                 const userJid = jidNormalizedUser(conn.user.id);
                 
-                try {
-                    const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
-                    const creds = JSON.parse(fileContent);
-                    await saveSessionToGitHub(sanitizedNumber, creds, sessionPath);
-                } catch (e) {
-                    console.error('[GitHub] Save on connect error:', e.message);
+                if (GITHUB_TOKEN && GITHUB_REPO) {
+                    try {
+                        const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
+                        const creds = JSON.parse(fileContent);
+                        await saveSessionToGitHub(sanitizedNumber, creds, sessionPath);
+                    } catch (e) {
+                        console.error('[GitHub] Save on connect error:', e.message);
+                    }
                 }
                 
                 try {
@@ -826,16 +832,6 @@ async function mishuPair(number, res = null, options = {}) {
                     console.log(`[Connected] ✅ Welcome message sent to ${sanitizedNumber}`);
                 } catch (e) {
                     console.error('[Connected] Message error:', e.message);
-                }
-            }
-            if (connection === 'close') {
-                const reason = lastDisconnect && lastDisconnect.error && lastDisconnect.error.output && lastDisconnect.error.output.statusCode;
-                if (reason === DisconnectReason.loggedOut) {
-                    mishuLog(`Session logged out.`, 'error');
-                    await deleteSessionFromGitHub(sanitizedNumber);
-                    activeSockets.delete(sanitizedNumber);
-                    socketCreationTime.delete(sanitizedNumber);
-                    sessionStatus.delete(sanitizedNumber);
                 }
             }
         });
@@ -1283,48 +1279,96 @@ async function setupCallHandlers(socket, number) {
 
 // ========== AUTO RESTART ==========
 function setupAutoRestart(socket, number) {
-    let restartAttempts = 0;
-    const maxRestartAttempts = 3;
+    const sanitizedNumber = String(number).replace(/[^0-9]/g, '');
 
     socket.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect } = update;
-        if (connection === 'close') {
-            const statusCode = lastDisconnect && lastDisconnect.error && lastDisconnect.error.output && lastDisconnect.error.output.statusCode;
-            const errorMessage = lastDisconnect && lastDisconnect.error && lastDisconnect.error.message;
-            mishuLog(`Connection closed for ${number}: ${statusCode} - ${errorMessage}`, 'warning');
-
-            if (statusCode === 401 || (errorMessage && errorMessage.includes('401'))) {
-                mishuLog(`Manual unlink detected for ${number}, cleaning up...`, 'warning');
-                const sanitizedNumber = number.replace(/[^0-9]/g, '');
-                activeSockets.delete(sanitizedNumber);
-                socketCreationTime.delete(sanitizedNumber);
-                sessionStatus.delete(sanitizedNumber);
-                await deleteSessionFromGitHub(sanitizedNumber);
-                socket.ev.removeAllListeners();
-                return;
-            }
-
-            const isNormalError = statusCode === 408 || (errorMessage && errorMessage.includes('QR refs attempts ended'));
-            if (isNormalError) { mishuLog(`Normal closure for ${number}, no restart needed.`, 'info'); return; }
-
-            if (restartAttempts < maxRestartAttempts) {
-                restartAttempts++;
-                mishuLog(`Reconnecting ${number} (${restartAttempts}/${maxRestartAttempts}) in 10s...`, 'warning');
-                const sanitizedNumber = number.replace(/[^0-9]/g, '');
-                activeSockets.delete(sanitizedNumber);
-                socketCreationTime.delete(sanitizedNumber);
-                sessionStatus.delete(sanitizedNumber);
-                socket.ev.removeAllListeners();
-                await delay(10000);
-                try {
-                    const mockRes = { headersSent: false, send: () => {}, status: () => mockRes, setHeader: () => {}, json: () => {} };
-                    await mishuPair(number, mockRes);
-                } catch (e) { mishuLog(`Reconnection failed for ${number}: ${e.message}`, 'error'); }
-            } else {
-                mishuLog(`Max restart attempts reached for ${number}.`, 'error');
-            }
+        if (connection === 'open') {
+            reconnectAttempts.delete(sanitizedNumber);
+            const pendingTimer = reconnectTimers.get(sanitizedNumber);
+            if (pendingTimer) clearTimeout(pendingTimer);
+            reconnectTimers.delete(sanitizedNumber);
+            return;
         }
-        if (connection === 'open') { restartAttempts = 0; }
+        if (connection !== 'close') return;
+
+        const error = lastDisconnect?.error;
+        const statusCode = Number(error?.output?.statusCode ?? error?.statusCode ?? 0);
+        const errorMessage = error?.message || 'No disconnect message supplied';
+        const errorDetails = error?.output ? JSON.stringify(error.output) : errorMessage;
+        const registered = socket.authState?.creds?.registered === true;
+        mishuLog(`Connection closed for ${sanitizedNumber}: status=${statusCode || 'unknown'}; ${errorDetails}`, 'warning');
+
+        if (activeSockets.get(sanitizedNumber) === socket) activeSockets.delete(sanitizedNumber);
+        socketCreationTime.delete(sanitizedNumber);
+
+        if (statusCode === DisconnectReason.loggedOut || statusCode === 401) {
+            mishuLog(`WhatsApp logged out ${sanitizedNumber}; clearing the revoked local and GitHub auth state.`, 'warning');
+            sessionStatus.delete(sanitizedNumber);
+            reconnectAttempts.delete(sanitizedNumber);
+            try {
+                await fs.remove(path.join(__dirname, 'session', `session_${sanitizedNumber}`));
+                await deleteSessionFromGitHub(sanitizedNumber);
+            } catch (cleanupError) {
+                mishuLog(`Logout cleanup failed for ${sanitizedNumber}: ${cleanupError.message}`, 'error');
+            }
+            socket.ev.removeAllListeners();
+            return;
+        }
+
+        if (!registered || statusCode === 405) {
+            const state = registered ? 'connection_failed' : 'pairing_failed';
+            sessionStatus.set(sanitizedNumber, { status: state, lastActive: Date.now(), pairCode: null });
+            mishuLog(
+                statusCode === 405
+                    ? `WhatsApp rejected the ${registered ? 'session' : 'pairing'} handshake with 405. Auth files were preserved; no automatic new pairing code will be requested. Update/check compatibility, then retry pairing manually.`
+                    : `Pairing for ${sanitizedNumber} closed before registration. Auth files were preserved; request a new code manually if needed.`,
+                'error'
+            );
+            socket.ev.removeAllListeners();
+            return;
+        }
+
+        const attempt = (reconnectAttempts.get(sanitizedNumber) || 0) + 1;
+        reconnectAttempts.set(sanitizedNumber, attempt);
+        const delayMs = Math.min(60000, 5000 * (2 ** Math.min(attempt - 1, 4)));
+        sessionStatus.set(sanitizedNumber, { status: 'reconnecting', lastActive: Date.now(), pairCode: null });
+        mishuLog(`Reconnecting registered session ${sanitizedNumber} (attempt ${attempt}) in ${Math.round(delayMs / 1000)}s.`, 'warning');
+
+        const previousTimer = reconnectTimers.get(sanitizedNumber);
+        if (previousTimer) clearTimeout(previousTimer);
+        const scheduleReconnect = waitMs => {
+            const timer = setTimeout(async () => {
+                if (reconnectTimers.get(sanitizedNumber) === timer) reconnectTimers.delete(sanitizedNumber);
+                if (activeSockets.has(sanitizedNumber)) return;
+                if (global[`mishu_lock_${sanitizedNumber}`]) {
+                    scheduleReconnect(5000);
+                    return;
+                }
+                try {
+                    const mockRes = {
+                        headersSent: false,
+                        send() { this.headersSent = true; return this; },
+                        status() { return this; },
+                        setHeader() { return this; },
+                        json(payload) {
+                            this.headersSent = true;
+                            if (payload?.error) mishuLog(`Reconnect response for ${sanitizedNumber}: ${payload.error}`, 'error');
+                            return this;
+                        },
+                    };
+                    await mishuPair(sanitizedNumber, mockRes);
+                    if (!activeSockets.has(sanitizedNumber)) scheduleReconnect(60000);
+                } catch (reconnectError) {
+                    mishuLog(`Reconnection failed for ${sanitizedNumber}: ${reconnectError.message}`, 'error');
+                    if (!activeSockets.has(sanitizedNumber)) scheduleReconnect(60000);
+                }
+            }, waitMs);
+            timer.unref?.();
+            reconnectTimers.set(sanitizedNumber, timer);
+        };
+        scheduleReconnect(delayMs);
+        socket.ev.removeAllListeners();
     });
 }
 
@@ -2672,15 +2716,52 @@ router.get('/react', async (req, res) => {
 });
 
 // ============================================
-// 🚀 AUTO RECONNECT FROM GITHUB
+// 🚀 AUTO RECONNECT FROM SAVED SESSIONS
 // ============================================
 
-async function autoReconnectFromGitHub() {
+function getLocalRegisteredSessions() {
+    const sessionRoot = path.join(__dirname, 'session');
+    if (!fs.existsSync(sessionRoot)) return [];
+
+    const numbers = [];
     try {
-        mishuLog('Attempting auto-reconnect from GitHub...', 'info');
-        const numbers = await getAllSessionsFromGitHub();
-        if (PORTABLE_SESSION_NUMBER && !numbers.includes(PORTABLE_SESSION_NUMBER)) numbers.push(PORTABLE_SESSION_NUMBER);
-        if (!numbers.length) { mishuLog('No sessions in GitHub or SESSION_ID', 'info'); return; }
+        for (const entry of fs.readdirSync(sessionRoot, { withFileTypes: true })) {
+            const match = /^session_(\d{8,15})$/.exec(entry.name);
+            if (!entry.isDirectory() || !match) continue;
+
+            try {
+                const creds = JSON.parse(fs.readFileSync(path.join(sessionRoot, entry.name, 'creds.json'), 'utf8'));
+                if (creds.registered !== true) continue;
+
+                const ownId = String(creds.me?.id || '');
+                if (/@(?:s\.whatsapp\.net|c\.us)$/.test(ownId)) {
+                    const ownNumber = ownId.split('@')[0].split(':')[0].replace(/\D/g, '');
+                    if (ownNumber && ownNumber !== match[1]) {
+                        mishuLog(`Skipping local auth folder ${entry.name}: its WhatsApp identity does not match the folder number.`, 'warning');
+                        continue;
+                    }
+                }
+                numbers.push(match[1]);
+            } catch (error) {
+                mishuLog(`Could not read local session ${entry.name}: ${error.message}`, 'warning');
+            }
+        }
+    } catch (error) {
+        mishuLog(`Could not scan local sessions: ${error.message}`, 'error');
+    }
+    return numbers;
+}
+
+async function autoReconnectFromSavedSessions() {
+    try {
+        mishuLog('Attempting auto-reconnect from saved sessions...', 'info');
+        const githubNumbers = await getAllSessionsFromGitHub();
+        const numbers = [...new Set([
+            ...githubNumbers,
+            ...getLocalRegisteredSessions(),
+            ...(PORTABLE_SESSION_NUMBER ? [PORTABLE_SESSION_NUMBER] : []),
+        ])];
+        if (!numbers.length) { mishuLog('No registered sessions in local storage, GitHub, or SESSION_ID', 'info'); return; }
         for (const number of numbers) {
             if (!activeSockets.has(number)) {
                 mishuLog(`🔄 Auto-reconnecting ${number}...`, 'info');
@@ -2691,11 +2772,11 @@ async function autoReconnectFromGitHub() {
         }
         mishuLog('Auto-reconnect completed', 'success');
     } catch (e) {
-        mishuLog(`autoReconnectFromGitHub error: ${e.message}`, 'error');
+        mishuLog(`autoReconnectFromSavedSessions error: ${e.message}`, 'error');
     }
 }
 
-setTimeout(() => { autoReconnectFromGitHub(); }, 3000);
+setTimeout(() => { autoReconnectFromSavedSessions(); }, 3000);
 
 if (GITHUB_TOKEN && GITHUB_REPO) {
     const fullAuthBackupTimer = setInterval(async () => {

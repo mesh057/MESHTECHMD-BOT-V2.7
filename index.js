@@ -7,10 +7,15 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 
 const app = express();
-const port = process.env.PORT || 8000;
+const port = Number(process.env.PORT || '8000');
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT value: ${process.env.PORT}`);
+}
 app.use(cors());
 app.use(bodyParser.json({ limit: '1mb' }));
 app.use(bodyParser.urlencoded({ extended: true }));
+
+app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
 
 const pairRouter = require('./main');
 const { getSessionIdNumber } = require('./lib/session-id');
@@ -65,7 +70,7 @@ async function startConsolePairing() {
     }
 }
 
-app.listen(port, () => {
+app.listen(port, '0.0.0.0', () => {
     console.log(`🚀 Server running on port ${port}`);
     startConsolePairing().catch(error => console.error('[Console pairing] Failed:', error.message));
 });

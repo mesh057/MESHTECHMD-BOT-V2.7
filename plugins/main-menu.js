@@ -486,6 +486,10 @@ mishu({
 │  ✿ .runtime
 │  ✿ .calc [expression]
 │  ✿ .enc [javascript code]
+│  ✿ .translate <language> | <text>
+│  ✿ .currency <amount> <from> <to>
+│  ✿ .speak <text> (TTS)
+│  ✿ .qr <text or URL>
 ╰────────────────────○
 > 🦋⃟ MESH TECH MD 🦋⃟‌💙࿐
     `.trim();

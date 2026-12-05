@@ -101,7 +101,7 @@ Set `GITHUB_TOKEN` as a deployment secret with **Contents: read and write** acce
 
 <br>
 
-Use Node.js 20, install dependencies, and start the bot:
+Use Node.js 22, install dependencies, and start the bot:
 
 ```bash
 npm install
@@ -113,6 +113,19 @@ Set secrets in the local untracked `.env` or the hosting provider's secret manag
 
 </details>
 
+### Optional BJ Dev API utilities
+
+The bot includes `.translate`, `.currency`, `.speak` (text-to-speech), and `.qr` commands backed by the [BJ Dev API catalog](https://apis-bj-dev.vercel.app/). These commands are optional and require your own valid API key from that service. Set it as `BJ_DEV_API_KEY` in the hosting provider's secret settings or in your local, untracked `.env`; never commit or share the key. If you do not configure it, the commands explain that the key is missing and the rest of the bot continues to work.
+
+```text
+.translate sw | Good morning
+.currency 10 USD KES
+.speak Hello from MESH TECH MD
+.qr https://example.com
+```
+
+These commands send their input to the third-party API over HTTPS. Do not send private or sensitive text. The API key is included as the provider's documented `x-apikey` header and `apikey` query parameter, so the API provider may record it in server-side request logs; use a dedicated key and rotate it if exposed. Other catalog endpoints that overlap existing features or involve personal-data lookup, temporary inboxes, or unverified downloads were not added.
+
 ## 𝟔. 𝐃𝐄𝐏𝐋𝐎𝐘𝐌𝐄𝐍𝐓 𝐒𝐄𝐂𝐓𝐈𝐎𝐍
 
 <details>
@@ -120,9 +133,9 @@ Set secrets in the local untracked `.env` or the hosting provider's secret manag
 
 <br>
 
-Deploy the repository root from the `main` branch. The app starts with `npm start` (`node index.js`) and listens on the hosting provider's `PORT`; on a VPS it defaults to port `8000` unless you set `PORT` yourself.
+Deploy the repository root from the `main` branch. The app starts with `npm start` (`node index.js`) and listens on the hosting provider's `PORT`; on a VPS it defaults to port `8000` unless you set `PORT` yourself. Check `/healthz` to confirm the HTTP process is reachable; it does not indicate whether WhatsApp is linked.
 
-**Node.js runtime:** this repository currently declares `20.x` in `package.json`, which is now end-of-life. Before a production deployment, change `engines.node` to a currently supported LTS release, test with that same Node version, and deploy the updated commit. Heroku currently lists `22.x`, `24.x`, and `26.x` as supported LTS lines; see its [Node.js support policy](https://devcenter.heroku.com/articles/nodejs-support). Use the same runtime on a VPS.
+**Node.js runtime:** `package.json` declares Node `22.x`, which was used for validation. Baileys 7.0.2 requires Node 20 or newer. Keep the host on Node 22 or move to another currently supported LTS line only after testing it; Heroku lists supported releases in its [Node.js support policy](https://devcenter.heroku.com/articles/nodejs-support). Use the same runtime on a VPS.
 
 Set secrets in the host's environment-variable or secret manager. To enable the browser's **Force Pairing** and **Disconnect** actions, create a strong `PAIRING_ADMIN_TOKEN` (at least 32 characters). Generate one locally with:
 
@@ -169,8 +182,9 @@ Official guides: [Git deployment](https://www.koyeb.com/docs/build-and-deploy/de
 
 1. Create a Railway project using **Deploy from GitHub repo**, connect `mesh057/MESHTECHMD-BOT-V2.7`, and deploy the `main` branch. Railway detects the Node.js project; if needed, set the start command to `npm start`.
 2. Add secrets and settings in the service's **Variables** tab. Railway stages variable changes, so review and deploy those changes to apply them.
-3. To persist WhatsApp auth files on Railway, create a volume for the bot service and set its mount path to **`/app/session`**. Railway places the app under `/app`, and the bot writes auth files to the repository's `session/` directory. Keep a separate backup as well.
-4. In **Service Settings → Networking → Public Networking**, choose **Generate Domain**. Once the domain is available, optionally set `PAIRING_BASE_URL` to `https://<your-domain>` and deploy the variable change.
+3. To persist WhatsApp auth files on Railway, create a volume for the bot service and set its mount path to **`/app/session`**. Railway places the app under `/app`, and the bot writes auth files to the repository's `session/` directory. On startup, the bot scans registered local sessions in that folder. Keep a separate backup as well.
+4. In **Service Settings → Networking → Public Networking**, choose **Generate Domain**. Make sure the domain's target port matches the `PORT` the app logs at startup (the previous deployment logs showed `8080`); a mismatch can produce a 502 even when the process is running.
+5. Once the domain is available, test `https://<your-domain>/healthz` and then `/pairing.html`. Optionally set `PAIRING_BASE_URL` to `https://<your-domain>` and deploy the variable change.
 
 Open the generated domain to use `/` or `/pairing.html`. The volume preserves `session/` across deployments; without it, treat the filesystem as temporary and configure the private GitHub session backup.
 
@@ -190,7 +204,7 @@ Official guides: [Quick Start](https://docs.railway.com/quick-start), [Variables
 
 1. Create a Heroku app, open its **Deploy** tab, connect GitHub, and select `mesh057/MESHTECHMD-BOT-V2.7`. Deploy the `main` branch manually or enable automatic deploys for it.
 2. Add secrets under **Settings → Config Vars**. Heroku recognizes the root `package.json`, uses its `start` script when there is no `Procfile`, and supplies `PORT`, which this app already reads.
-3. This repository currently declares Node `20.x`, which is end-of-life. Follow the shared Node.js runtime note above and commit the updated `engines.node` value before Heroku builds the selected branch.
+3. This repository declares Node `22.x` in `engines.node`. Make sure the app is using a supported Heroku stack and inspect the build log for the selected Node version.
 4. After the build succeeds, open the app's Heroku URL and use `/` or `/pairing.html` for browser pairing. Set `PAIRING_BASE_URL` to that HTTPS URL if you want clickable links in `.pair` replies.
 
 Heroku dyno filesystems are ephemeral. Do not depend on local `session/` files surviving a restart or replacement. Configure the private GitHub session backup for ongoing recovery, or restore a `SESSION_ID` when starting on a clean dyno.
