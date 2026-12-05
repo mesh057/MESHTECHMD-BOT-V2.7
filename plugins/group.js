@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - GROUP COMMANDS (FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 🔧 FIXED: Bot self-kick prevention
 // ============================================
@@ -1098,7 +1098,7 @@ async (mishu, mek, m, {
         try {
             ppUrl = await mishu.profilePictureUrl(from, 'image');
         } catch {
-            ppUrl = 'https://i.postimg.cc/vHZz7VWG/bot-logo.png';
+            ppUrl = 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg';
         }
 
         const metadata = await mishu.groupMetadata(from);

@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - LIST MENU WITH QUICK REPLY
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 📌 Using Gifted-btns quick_reply buttons
 // ============================================
@@ -37,7 +37,7 @@ async (mishu, mek, m, { from, reply, pushname }) => {
             text: welcomeText,
             footer: "💖 Tap a button to explore commands",
             image: {
-                url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+                url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
             },
             buttons: [
                 {
@@ -149,7 +149,7 @@ async (mishu, mek, m, { from, reply }) => {
         text: menu,
         footer: "💖 Tap to go back",
         image: {
-            url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+            url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
         },
         buttons: [
             {
@@ -194,7 +194,7 @@ async (mishu, mek, m, { from, reply }) => {
         text: menu,
         footer: "💖 Tap to go back",
         image: {
-            url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+            url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
         },
         buttons: [
             {
@@ -244,7 +244,7 @@ async (mishu, mek, m, { from, reply }) => {
         text: menu,
         footer: "💖 Tap to go back",
         image: {
-            url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+            url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
         },
         buttons: [
             {
@@ -300,7 +300,7 @@ async (mishu, mek, m, { from, reply }) => {
         text: menu,
         footer: "💖 Tap to go back",
         image: {
-            url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+            url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
         },
         buttons: [
             {
@@ -353,7 +353,7 @@ async (mishu, mek, m, { from, reply }) => {
         text: menu,
         footer: "💖 Tap to go back",
         image: {
-            url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+            url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
         },
         buttons: [
             {
@@ -405,7 +405,7 @@ async (mishu, mek, m, { from, reply }) => {
         text: menu,
         footer: "💖 Tap to go back",
         image: {
-            url: "https://i.postimg.cc/vHZz7VWG/bot-logo.png"
+            url: "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg"
         },
         buttons: [
             {

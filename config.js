@@ -11,7 +11,7 @@
 
 // ============================================
 // 🔥 MESH TECH MD - COMPLETE SETTINGS
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 GitHub Session System + All Features
 // ============================================
 
@@ -24,6 +24,13 @@ const dotenv = require('dotenv');
 if (fs.existsSync('.env')) {
     dotenv.config({ path: '.env' });
 }
+
+const DEFAULT_CHANNEL_LINK = 'https://whatsapp.com/channel/0029VbE6qLMJf05eWI2tRQ0c';
+const CHANNEL_LINK = process.env.CHANNEL_LINK || DEFAULT_CHANNEL_LINK;
+const BOT_FOOTER_BASE = String(process.env.BOT_FOOTER || '© Powered by MESH TECH MD').trim();
+const BOT_FOOTER = BOT_FOOTER_BASE.includes(CHANNEL_LINK)
+    ? BOT_FOOTER_BASE
+    : `${BOT_FOOTER_BASE}\n📢 WhatsApp Channel: ${CHANNEL_LINK}`;
 
 // ──────────────────────────────────────────────
 //  📦 CONFIGURATION EXPORT
@@ -118,7 +125,7 @@ module.exports = {
      * @description Bot footer text
      * @type {string}
      */
-    BOT_FOOTER: process.env.BOT_FOOTER || '© Powered by MESH TECH MD',
+    BOT_FOOTER,
 
  // ============================================
     // 📵 ANTI-CALL SETTINGS
@@ -337,19 +344,19 @@ module.exports = {
      * @description Default bot profile image path/URL
      * @type {string}
      */
-    IMAGE_PATH: process.env.IMAGE_PATH || 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
+    IMAGE_PATH: process.env.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
 
     /**
      * @description WhatsApp channel link for updates
      * @type {string}
      */
-    CHANNEL_LINK: process.env.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VarfjW04tRrmwfb8x306',
+    CHANNEL_LINK,
 
     /**
      * @description WhatsApp group invite link
      * @type {string}
      */
-    GROUP_LINK: process.env.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4',
+    GROUP_LINK: process.env.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&iam=2',
 
     /**
      * @description Owner WhatsApp link
@@ -438,6 +445,6 @@ module.exports = {
  * @module settings
  * @description MESH TECH MD Configuration Module
  * @version 2.0.0
- * @author ᴀʀꜱʟᴀɴ-ᴍᴅ
+ * @author MESH TECH MD
  * @license MIT
  */

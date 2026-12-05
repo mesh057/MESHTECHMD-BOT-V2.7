@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 AUTO REACT - MESH TECH MD
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // ============================================
 

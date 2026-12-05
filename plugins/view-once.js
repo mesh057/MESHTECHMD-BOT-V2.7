@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 VIEW ONCE PLUGIN - MESH TECH MD (FINAL)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Fixed: Unsupported media type error
 // ============================================
 

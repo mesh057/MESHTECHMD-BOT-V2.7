@@ -1,6 +1,6 @@
 // ============================================
 // 👑 OWNER - MESH TECH MD
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 📌 Owner info + Developer commands
 // ============================================
@@ -18,10 +18,10 @@ const { runtime, sleep } = require('../lib/functions');
 const DEV_INFO = {
     name: config.OWNER_NAME || "Meshack Nzuki",
     number: "254183215028",
-    channel: "https://whatsapp.com/channel/0029VarfjW04tRrmwfb8x306",
-    group: "https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4",
+    channel: config.CHANNEL_LINK,
+    group: config.GROUP_LINK,
     github: "https://github.com/mesh057",
-    website: "https://arslanmd.xo.je",
+    website: config.REPO || "https://github.com/mesh057/MESHTECHMD-BOT-V2.7",
     repo: "https://github.com/mesh057/MESHTECHMD-BOT-V2.7"
 };
 
@@ -62,7 +62,7 @@ ${DEV_INFO.group}
 💖 *GitHub:*
 ${DEV_INFO.github}
 
-💖 *Website:*
+💖 *Project Repository:*
 ${DEV_INFO.website}
 
 🌸 Powered by MESH TECH MD 💖
@@ -104,7 +104,7 @@ ${DEV_INFO.website}
                 {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
-                        display_text: '🌐 WEBSITE',
+                        display_text: '💻 PROJECT REPOSITORY',
                         url: DEV_INFO.website
                     })
                 }

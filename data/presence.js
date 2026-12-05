@@ -1,6 +1,6 @@
 // ============================================
 // 📁 data/presence.js - PRESENCE CONTROL
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Auto typing, recording, online status
 // ============================================
 

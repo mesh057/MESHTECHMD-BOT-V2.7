@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 ANTI-DELETE DATA HANDLER - MESH TECH MD
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // ============================================
 
 const fs = require('fs');

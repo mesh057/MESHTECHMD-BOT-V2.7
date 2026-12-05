@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 AI MUSIC GENERATOR - MESH TECH MD
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Generate AI Music from Prompt
 // ============================================
 
@@ -135,14 +135,14 @@ mishu({
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🎵 Play Online',
-                        url: arslanmd.xo.je
+                        url: config.REPO
                     })
                 },
                 {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '📥 Download MP3',
-                        url: arslanmd.xo.je
+                        url: config.REPO
                     })
                 },
                 {

@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7">
-    <img src="https://i.postimg.cc/vHZz7VWG/bot-logo.png" alt="MESH TECH MD logo" width="240">
+    <img src="https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg" alt="MESH TECH MD logo" width="240">
   </a>
 </p>
 
@@ -151,7 +151,7 @@ After deployment, open the host's public HTTPS URL to use browser pairing. The K
 
 </details>
 
-<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/vHZz7VWG/bot-logo.png" alt="MESH TECH MD" width="110"></a></p>
+<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg" alt="MESH TECH MD" width="110"></a></p>
 
 **(A) KOYEB DEPLOYMENT**
 <details>
@@ -171,7 +171,7 @@ Official guides: [Git deployment](https://www.koyeb.com/docs/build-and-deploy/de
 
 </details>
 
-<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/vHZz7VWG/bot-logo.png" alt="MESH TECH MD" width="110"></a></p>
+<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg" alt="MESH TECH MD" width="110"></a></p>
 
 **(B) RAILWAY DEPLOYMENT**
 <details>
@@ -192,7 +192,7 @@ Official guides: [Quick Start](https://docs.railway.com/quick-start), [Variables
 
 </details>
 
-<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/vHZz7VWG/bot-logo.png" alt="MESH TECH MD" width="110"></a></p>
+<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg" alt="MESH TECH MD" width="110"></a></p>
 
 **(C) HEROKU DEPLOYMENT**
 <details>
@@ -213,7 +213,7 @@ Official guides: [Deploying Node.js apps](https://devcenter.heroku.com/articles/
 
 </details>
 
-<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/vHZz7VWG/bot-logo.png" alt="MESH TECH MD" width="110"></a></p>
+<p align="center"><a href="https://github.com/mesh057/MESHTECHMD-BOT-V2.7"><img src="https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg" alt="MESH TECH MD" width="110"></a></p>
 
 **(D) VPS DEPLOYMENT (UBUNTU/DEBIAN + SYSTEMD)**
 <details>
@@ -293,7 +293,9 @@ sudo systemctl restart mesh-bot
 ## 𝟕. 𝐎𝐖𝐍𝐄𝐑 & 𝐂𝐎𝐌𝐌𝐔𝐍𝐈𝐓𝐘
 
 - Owner WhatsApp: [wa.me/254183215028](https://wa.me/254183215028)
-- WhatsApp group: [Join the MESH TECH MD group](https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4)
+- WhatsApp channel: [Follow MESH TECH MD](https://whatsapp.com/channel/0029VbE6qLMJf05eWI2tRQ0c)
+- WhatsApp group: [Join the MESH TECH MD group](https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&iam=2)
+- Pairing does not automatically add linked accounts to the group; use the invite only if you choose to join.
 - Repository: [MESHTECHMD-BOT-V2.7](https://github.com/mesh057/MESHTECHMD-BOT-V2.7)
 
 <p align="center"><b>🌸 MESH TECH MD • Keep your pairing code and SESSION_ID private 🌸</b></p>

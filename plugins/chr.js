@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 CHANNEL REACT - MESH TECH MD MINI
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 React to WhatsApp channel posts
 // ============================================
 

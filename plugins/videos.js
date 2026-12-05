@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - VIDEO DOWNLOADER
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 📌 Multi-API video downloader with trim support
 // ============================================

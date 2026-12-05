@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 CATBOX UPLOADER - MESH TECH MD
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Upload media to Catbox.moe
 // ============================================
 

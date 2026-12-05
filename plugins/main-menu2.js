@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD FULL MENU
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Gifted-btns + Whisky Baileys Carousel
 // 💖 Public - Everyone Can Use
 // ============================================
@@ -187,7 +187,7 @@ mishu({
         const sortedCategories = Array.from(categoryMap.keys()).sort();
 
         // ── Image URL ──
-        const imageUrl = config.IMAGE_PATH || 'https://i.postimg.cc/vHZz7VWG/bot-logo.png';
+        const imageUrl = config.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg';
 
         // ── Build Cards ──
         const cardsData = [];

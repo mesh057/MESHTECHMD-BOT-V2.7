@@ -1,6 +1,6 @@
 // ============================================
 // 🎬 MP4MOVIEZ - TAP TO SELECT WITH INTERACTIVE BUTTONS
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 FIXED: LIST RESPONSE HANDLER
 // 💖 Search → Single Select → Details → Download
 // ============================================
@@ -128,14 +128,14 @@ mishu({
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '💖 GROUP',
-                        url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4'
+                        url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&iam=2'
                     })
                 },
                 {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🎀 CHANNEL',
-                        url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VarfjW04tRrmwfb8x306'
+                        url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VbE6qLMJf05eWI2tRQ0c'
                     })
                 }
             ]
@@ -253,7 +253,7 @@ mishu({
 
                 // ── 9. SEND MOVIE DETAILS WITH POSTER ──
                 await mishu.sendMessage(from, {
-                    image: { url: movie.poster || "https://i.postimg.cc/vHZz7VWG/bot-logo.png" },
+                    image: { url: movie.poster || "https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg" },
                     caption: infoCap,
                     contextInfo: {
                         mentionedJid: [m.sender],
@@ -292,14 +292,14 @@ mishu({
                             name: 'cta_url',
                             buttonParamsJson: JSON.stringify({
                                 display_text: '💖 GROUP',
-                                url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4'
+                                url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&iam=2'
                             })
                         },
                         {
                             name: 'cta_url',
                             buttonParamsJson: JSON.stringify({
                                 display_text: '🎀 CHANNEL',
-                                url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VarfjW04tRrmwfb8x306'
+                                url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VbE6qLMJf05eWI2tRQ0c'
                             })
                         }
                     ]

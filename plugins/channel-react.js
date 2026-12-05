@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - CHANNEL REACTS PLUGIN
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Channel React + Auto React + API
 // ============================================
 

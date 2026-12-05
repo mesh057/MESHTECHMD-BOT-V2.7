@@ -1,6 +1,6 @@
 // ============================================
 // 🕐 MESH TECH MD - RUNTIME WITH BUTTONS
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 EXACT SAME STYLE AS MENU
 // 💖 Interactive Buttons + Single Select
 // ============================================
@@ -164,14 +164,14 @@ mishu({
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '💖 🄶🅁🄾🅄🄿 ✌︎㋡',
-                        url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&ilr=4'
+                        url: config.GROUP_LINK || 'https://chat.whatsapp.com/DM1JxxnOJFp0vsTHpej89M?s=cl&p=a&iam=2'
                     })
                 },
                 {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🎀 🄲🄷🄰🄽🄽🄴🄻 ✌︎㋡',
-                        url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VarfjW04tRrmwfb8x306'
+                        url: config.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VbE6qLMJf05eWI2tRQ0c'
                     })
                 },
                 {

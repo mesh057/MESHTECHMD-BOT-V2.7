@@ -41,16 +41,16 @@ const MENU_CATEGORY_META = {
 // 📌 CATEGORY IMAGES
 // ============================================
 const CATEGORY_IMAGES = {
-    menu_settings: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_group: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_islamic: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_text: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_download: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_utility: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_owner: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_extra: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_ai: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png',
-    menu_stalk: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png'
+    menu_settings: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_group: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_islamic: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_text: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_download: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_utility: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_owner: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_extra: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_ai: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg',
+    menu_stalk: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg'
 };
 
 // ============================================

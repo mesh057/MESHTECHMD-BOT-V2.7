@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 ANTI-DELETE - MESH TECH MD (FULLY FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Complete Working with Main.js Integration
 // ============================================
 

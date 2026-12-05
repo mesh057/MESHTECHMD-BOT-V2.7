@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD ANTI-CALL
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Enable/Disable auto call rejection
 // ============================================
 

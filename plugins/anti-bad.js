@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 ANTI-BAD WORD - MESH TECH MD (FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Simple Detection - No userConfig
 // ============================================
 

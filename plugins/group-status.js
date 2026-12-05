@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 GROUP STATUS - MESH TECH MD
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Post status updates to group story
 // ============================================
 

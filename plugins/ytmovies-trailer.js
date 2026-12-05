@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - MOVIE DOWNLOADER (API BASED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 🔧 NO PUPPETEER - Uses simple API
 // ============================================
@@ -105,7 +105,7 @@ async (mishu, mek, m, { from, reply, text, pushname }) => {
 💖 Powered by MESH TECH MD 🌸`;
 
         const sentMsg = await mishu.sendMessage(from, {
-            image: { url: 'https://i.postimg.cc/vHZz7VWG/bot-logo.png' },
+            image: { url: 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg' },
             caption: listText
         }, { quoted: fakevCard });
 

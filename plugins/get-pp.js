@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 GET PP - MESH TECH MD (FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 🔥 Reply System Working
 // ============================================

@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - SPOTIFY SONG DOWNLOADER
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 💖 Girl Power Mode: ON
 // 📌 Converted from your friend's bot
 // ============================================

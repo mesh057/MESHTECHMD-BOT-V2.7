@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 AUDIO EFFECTS - MESH TECH MD (FULLY FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // ============================================
 
 const { fakevCard } = require('../lib/fakevCard');

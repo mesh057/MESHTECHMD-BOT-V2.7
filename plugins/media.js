@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MEDIA COMMANDS - MESH TECH MD (FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Reply System Fixed - Audio Editor Style
 // ============================================
 

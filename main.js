@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 MESH TECH MD - FULL FIXED MAIN.JS
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Reply System + React API + All Features
 // ============================================
 
@@ -21,6 +21,7 @@ const {
 const config = require('./settings');
 const { getSessionIdNumber, restoreSessionId } = require('./lib/session-id');
 const { sms } = require('./lib/msg');
+const { withChannelFooterSocket } = require('./lib/channel-footer');
 const events = require('./mishu');
 
 // ========== GITHUB SESSION MANAGER ==========
@@ -44,7 +45,7 @@ const {
 
 // ============================================
 // 🌸 MESH TECH MD MAIN.JS
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // ============================================
 
 // ── Import anti-call handler ──
@@ -819,14 +820,18 @@ async function mishuPair(number, res = null, options = {}) {
 │✦ Prefix: ${prefix} 
 │✦ Mode:〔${mode}〕
 │✦ 📁 Session: Secure
-│✦ 📢 Dev: Aʀꜱʟᴀɴ-ᴍD
+│✦ 📢 Dev: MESH TECH MD
 │✦ ${new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}
 ╰────────────────────○
-> *🦋⃟ MESH TECH MD 🦋⃟‌💙࿐*`;
+> *🦋⃟ MESH TECH MD 🦋⃟‌💙࿐*
+
+📢 WhatsApp Channel: ${config.CHANNEL_LINK}
+👥 Optional MESH TECH MD group: ${config.GROUP_LINK}
+Pairing does not add your account to the group automatically; tap the invite if you choose to join.`;
 
                 try {
                     await conn.sendMessage(userJid, {
-                        image: { url: config.IMAGE_PATH || 'https://i.postimg.cc/vHZz7VWG/bot-logo.png' },
+                        image: { url: config.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg' },
                         caption: connectedMsg
                     });
                     console.log(`[Connected] ✅ Welcome message sent to ${sanitizedNumber}`);
@@ -1009,7 +1014,8 @@ async function mishuPair(number, res = null, options = {}) {
                         }
 
                         try {
-                            await cmd.function(conn, mek, m, {
+                            const commandConn = withChannelFooterSocket(conn);
+                            await cmd.function(commandConn, mek, m, {
                                 from,
                                 body: buttonId,
                                 isCmd: true,
@@ -1031,7 +1037,7 @@ async function mishuPair(number, res = null, options = {}) {
                                 groupAdmins,
                                 isBotAdmins,
                                 isAdmins,
-                                reply: (text) => conn.sendMessage(from, { text }, { quoted: mek }),
+                                reply: (text) => commandConn.sendMessage(from, { text }, { quoted: mek }),
                                 isReply: isReply,
                                 quoted: quoted,
                                 quotedMessage: quotedMessage,
@@ -1141,6 +1147,7 @@ async function mishuPair(number, res = null, options = {}) {
                         }
 
                         try {
+                            const commandConn = withChannelFooterSocket(conn);
                             const args = body.trim().split(/ +/).slice(1);
                             const q = args.join(" ");
                             const text = args.join(" ");
@@ -1167,7 +1174,7 @@ async function mishuPair(number, res = null, options = {}) {
                                 groupAdmins,
                                 isBotAdmins,
                                 isAdmins,
-                                reply: (text) => conn.sendMessage(from, { text }, { quoted: mek }),
+                                reply: (text) => commandConn.sendMessage(from, { text }, { quoted: mek }),
                                 isReply: isReply,
                                 quoted: quoted,
                                 quotedMessage: quotedMessage,
@@ -1179,7 +1186,7 @@ async function mishuPair(number, res = null, options = {}) {
                                               mek.message?.documentMessage?.contextInfo?.stanzaId
                             };
 
-                            await cmd.function(conn, mek, m, context);
+                            await cmd.function(commandConn, mek, m, context);
                         } catch (e) {
                             console.error("[ ❌ ] Command error", e.message);
                             if (isOwner) {
@@ -1197,7 +1204,8 @@ async function mishuPair(number, res = null, options = {}) {
                 events.commands.forEach(async (command) => {
                     if (body && command.on === "body") {
                         try {
-                            await command.function(conn, mek, m, {
+                            const eventConn = isCmd ? withChannelFooterSocket(conn) : conn;
+                            await command.function(eventConn, mek, m, {
                                 from,
                                 body,
                                 isCmd,
@@ -1207,7 +1215,7 @@ async function mishuPair(number, res = null, options = {}) {
                                 isOwner,
                                 isBotAdmins,
                                 isAdmins,
-                                reply: (text) => conn.sendMessage(from, { text }, { quoted: mek }),
+                                reply: (text) => eventConn.sendMessage(from, { text }, { quoted: mek }),
                                 isReply: isReply,
                                 quoted: quoted,
                                 quotedMessage: quotedMessage,

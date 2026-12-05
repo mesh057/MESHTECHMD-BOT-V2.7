@@ -5,7 +5,8 @@ const axios = require('axios');
 const { sendInteractiveMessage } = require('gifted-btns');
 const config = require('../config');
 
-const PAIR_IMAGE = config.PAIR_IMAGE || config.IMAGE_PATH || 'https://i.postimg.cc/vHZz7VWG/bot-logo.png';
+const PAIR_IMAGE = config.PAIR_IMAGE || config.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg';
+const GROUP_INVITE_NOTE = `\n\n👥 Optional MESH TECH MD group: ${config.GROUP_LINK}\nPairing does not add your account automatically; tap the invite if you choose to join.`;
 const INTERNAL_PAIRING_URL = `http://127.0.0.1:${process.env.PORT || 8000}`;
 const PUBLIC_PAIRING_URL = String(process.env.PAIRING_BASE_URL || '').replace(/\/+$/, '');
 
@@ -64,7 +65,7 @@ mishu({
                 }
                 await sock.sendMessage(from, {
                     image: { url: PAIR_IMAGE },
-                    caption: `✅ +${number} is already connected. Use the pairing page to check its status.${isOwner ? '\nOwner: you may choose Force pair to reset it.' : ''}`,
+                    caption: `✅ +${number} is already connected. Use the pairing page to check its status.${isOwner ? '\nOwner: you may choose Force pair to reset it.' : ''}${GROUP_INVITE_NOTE}`,
                 }, { quoted: mek });
                 if (buttons.length) {
                     return sendInteractiveMessage(sock, from, {
@@ -99,7 +100,7 @@ mishu({
 
         await sock.sendMessage(from, {
             image: { url: PAIR_IMAGE },
-            caption: `🔑 *WhatsApp Pairing Code*\n\nNumber: +${number}\nCode: *${code}*\n\nOpen WhatsApp → Linked devices → Link a device → Link with phone number, then enter this code. Keep the code private.`,
+            caption: `🔑 *WhatsApp Pairing Code*\n\nNumber: +${number}\nCode: *${code}*\n\nOpen WhatsApp → Linked devices → Link a device → Link with phone number, then enter this code. Keep the code private.${GROUP_INVITE_NOTE}`,
         }, { quoted: mek });
         const buttons = [{
             name: 'cta_copy',

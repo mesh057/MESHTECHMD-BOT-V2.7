@@ -1,6 +1,6 @@
 // ============================================
 // 🌸 ANTI-LINK - MESH TECH MD (FIXED)
-// 👑 Developer: ᴀʀꜱʟᴀɴ-ᴍᴅ
+// 👑 Developer: MESH TECH MD
 // 🔥 Delete Links Only - No Remove
 // ============================================
 

@@ -10,13 +10,13 @@ const getRandomImage = () => {
     try {
         // Girly theme images
         const girlyImages = [
-            'https://i.postimg.cc/vHZz7VWG/bot-logo.png'
+            'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg'
         ];
         
         return girlyImages[Math.floor(Math.random() * girlyImages.length)];
     } catch (e) {
         console.log('🌸 Error getting image:', e);
-        return 'https://i.postimg.cc/vHZz7VWG/bot-logo.png';
+        return 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg';
     }
 };
 
