@@ -135,14 +135,14 @@ mishu({
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '🎵 Play Online',
-                        url: config.REPO
+                        url: downloadUrl
                     })
                 },
                 {
                     name: 'cta_url',
                     buttonParamsJson: JSON.stringify({
                         display_text: '📥 Download MP3',
-                        url: config.REPO
+                        url: downloadUrl
                     })
                 },
                 {
