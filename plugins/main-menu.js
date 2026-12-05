@@ -10,9 +10,32 @@ const config = require('../config');
 // ============================================
 // 📌 MENU SETTINGS
 // ============================================
-const MENU_CATEGORY_PAGE_SIZE = 7;
 const MENU_COMMAND_PAGE_SIZE = 15;
+const MENU_ROWS_PER_SECTION = 10;
 const MENU_INTERNAL_COMMANDS = new Set(['menucategory', 'menupage']);
+const MENU_CATEGORY_ORDER = [
+    'ai', 'audio', 'download', 'media', 'music', 'channel', 'group', 'owner',
+    'settings', 'security', 'tools', 'utility', 'fun', 'general', 'info', 'main', 'menu'
+];
+const MENU_CATEGORY_META = {
+    ai: { label: 'AI Menu', emoji: '🧠' },
+    audio: { label: 'Audio Menu', emoji: '🎵' },
+    channel: { label: 'Channel Menu', emoji: '📢' },
+    download: { label: 'Downloader Menu', emoji: '📥' },
+    fun: { label: 'Fun Menu', emoji: '🎉' },
+    general: { label: 'General Menu', emoji: '✨' },
+    group: { label: 'Group Menu', emoji: '👥' },
+    info: { label: 'Bot Info Menu', emoji: 'ℹ️' },
+    main: { label: 'Main Menu', emoji: '📂' },
+    media: { label: 'Media Menu', emoji: '🎬' },
+    menu: { label: 'More Menus', emoji: '📚' },
+    music: { label: 'Music Menu', emoji: '🎶' },
+    owner: { label: 'Owner Menu', emoji: '👑' },
+    security: { label: 'Security Menu', emoji: '🛡️' },
+    settings: { label: 'Settings Menu', emoji: '⚙️' },
+    tools: { label: 'Tools Menu', emoji: '🛠️' },
+    utility: { label: 'Utility Menu', emoji: '🔧' }
+};
 
 // ============================================
 // 📌 CATEGORY IMAGES
@@ -33,24 +56,47 @@ const CATEGORY_IMAGES = {
 // ============================================
 // 📌 COMMAND CATALOG HELPERS
 // ============================================
+function normalizeMenuCategory(value) {
+    return String(value || 'general').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_') || 'general';
+}
+
+function getMenuCategoryMeta(category) {
+    const key = normalizeMenuCategory(category);
+    if (MENU_CATEGORY_META[key]) return { key, ...MENU_CATEGORY_META[key] };
+    const readable = String(category || 'General').trim()
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, character => character.toUpperCase());
+    return { key, label: `${readable} Menu`, emoji: '💐' };
+}
+
 function getMenuCommandGroups() {
     const groups = new Map();
     for (const command of commands) {
         const pattern = String(command?.pattern || '').trim();
         if (!pattern || MENU_INTERNAL_COMMANDS.has(pattern.toLowerCase())) continue;
         const category = String(command.category || 'general').trim() || 'general';
-        if (!groups.has(category)) groups.set(category, []);
-        groups.get(category).push(command);
+        const key = normalizeMenuCategory(category);
+        if (!groups.has(key)) groups.set(key, { category, key, commands: [] });
+        groups.get(key).commands.push(command);
     }
 
-    return Array.from(groups, ([category, categoryCommands]) => ({ category, commands: categoryCommands }))
-        .sort((a, b) => a.category.localeCompare(b.category))
+    const order = new Map(MENU_CATEGORY_ORDER.map((category, index) => [category, index]));
+    return Array.from(groups.values())
+        .sort((a, b) => (order.get(a.key) ?? MENU_CATEGORY_ORDER.length) - (order.get(b.key) ?? MENU_CATEGORY_ORDER.length) || a.category.localeCompare(b.category))
         .map((group, index) => ({ ...group, index }));
 }
 
 function getMenuPage(value) {
     const parsed = Number.parseInt(String(value || '1').trim(), 10);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function formatMenuUptime(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    return `${days}d ${hours}h ${minutes}m ${total % 60}s`;
 }
 
 function compactMenuText(value, limit) {
@@ -76,13 +122,50 @@ function getMenuNameCount(commandList) {
 
 function formatMenuCommand(command, prefix, index, category = '') {
     const pattern = String(command.pattern).trim();
-    const usage = compactMenuText(command.use, 50);
+    const commandPrefix = command.on === 'body' ? '' : prefix;
+    const usage = compactMenuText(command.use, 32);
     const aliasValues = getMenuAliases(command);
-    const description = compactMenuText(command.desc, 60);
+    const description = compactMenuText(command.desc, 44);
     const ownerOnly = command.fromMe ? ' 🔒' : '';
-    const aliasText = aliasValues.length ? ` | aliases: ${aliasValues.map(alias => `${prefix}${alias}`).join(', ')}` : '';
-    const categoryText = category ? ` [${compactMenuText(category, 24)}]` : '';
-    return `${index}. ${prefix}${pattern}${usage ? ` ${usage}` : ''}${aliasText}${ownerOnly}${categoryText}${description ? ` — ${description}` : ''}`;
+    const aliasText = aliasValues.length ? ` | aliases: ${aliasValues.map(alias => `${commandPrefix}${alias}`).join(', ')}` : '';
+    const categoryEmoji = getMenuCategoryMeta(category || command.category).emoji;
+    return `║${String(index).padStart(3, '0')} ⟿ ${categoryEmoji} *${commandPrefix}${pattern}*${usage ? ` ${usage}` : ''}${ownerOnly}${aliasText}${description ? ` — ${description}` : ''}`;
+}
+
+function getMenuSections(groups, prefix, extraRows = []) {
+    const rows = groups.map(group => {
+        const meta = getMenuCategoryMeta(group.category);
+        return {
+            title: compactMenuText(`${meta.emoji} ${meta.label}`, 24),
+            description: `${group.commands.length} handlers · ${getMenuNameCount(group.commands)} names`,
+            id: `${prefix}menucategory ${group.key} 1`
+        };
+    });
+    rows.push(...extraRows.map(row => ({
+        ...row,
+        title: compactMenuText(row.title, 24),
+        description: compactMenuText(row.description, 72)
+    })));
+
+    const sections = [];
+    for (let index = 0; index < rows.length; index += MENU_ROWS_PER_SECTION) {
+        sections.push({
+            title: 'MESH TECH MD COMMANDS',
+            rows: rows.slice(index, index + MENU_ROWS_PER_SECTION)
+        });
+    }
+    return sections;
+}
+
+function buildCommandCatalogue(groups, prefix) {
+    let commandNumber = 0;
+    return groups.map(group => {
+        const meta = getMenuCategoryMeta(group.category);
+        const commandLines = group.commands.map(command =>
+            formatMenuCommand(command, prefix, ++commandNumber, group.category)
+        );
+        return `╔═❖•⊰ ୧⍤⃝${meta.emoji} *${meta.label.toUpperCase()}* ⊱•❖═╗\n${commandLines.join('\n')}\n╚═══════════════════╝`;
+    }).join('\n\n');
 }
 
 // ============================================
@@ -95,68 +178,49 @@ mishu({
     category: "main",
     react: "🌸",
     filename: __filename
-}, async (sock, mek, m, { from, reply, pushname, q }) => {
+}, async (sock, mek, m, { from, reply, pushname }) => {
     const prefix = String(config.PREFIX || '.');
     const groups = getMenuCommandGroups();
     const totalCommands = groups.reduce((total, group) => total + group.commands.length, 0);
     const totalNames = getMenuNameCount(groups.flatMap(group => group.commands));
-    const totalPages = Math.max(1, Math.ceil(groups.length / MENU_CATEGORY_PAGE_SIZE));
-    const page = getMenuPage(q);
-
-    if (page > totalPages) {
-        return reply(`MESH TECH MD menu has ${totalPages} category page(s). Use ${prefix}menu 1-${totalPages}.`);
-    }
-
-    const start = (page - 1) * MENU_CATEGORY_PAGE_SIZE;
-    const visibleGroups = groups.slice(start, start + MENU_CATEGORY_PAGE_SIZE);
-    const rows = visibleGroups.map(group => ({
-        title: compactMenuText(group.category.toUpperCase(), 24),
-        description: `${group.commands.length} handlers · ${getMenuNameCount(group.commands)} names`,
-        id: `${prefix}menucategory ${group.index} 1`
-    }));
-
-    rows.push({
-        title: 'ALL COMMANDS',
-        description: `Browse ${totalNames} names across ${totalCommands} handlers`,
-        id: `${prefix}menupage 1`
+    const categoryLines = groups.map(group => {
+        const meta = getMenuCategoryMeta(group.category);
+        return `║${meta.emoji} ${meta.label} — ${group.commands.length} handlers`;
     });
-    if (page > 1) {
-        rows.unshift({ title: 'PREVIOUS CATEGORIES', description: 'Go to the previous category page', id: `${prefix}menu ${page - 1}` });
-    }
-    if (page < totalPages) {
-        rows.push({ title: 'MORE CATEGORIES', description: `Category page ${page + 1} of ${totalPages}`, id: `${prefix}menu ${page + 1}` });
-    }
-
-    const headerText = `📘 *MESH TECH MD*\n\n👋 Hello ${compactMenuText(pushname || 'there', 40)}!\n📊 ${totalNames} command names · ${totalCommands} handlers\n📂 ${groups.length} categories · page ${page}/${totalPages}\n\nChoose a category below, or select *ALL COMMANDS* to browse the complete list.\nAliases are listed beside their command where configured.`;
-
-    const allCommandPages = Math.max(1, Math.ceil(totalCommands / MENU_COMMAND_PAGE_SIZE));
-    const categoryLines = visibleGroups.map(group =>
-        `• ${prefix}menucategory ${group.index} 1 — ${group.category} (${group.commands.length})`
-    );
-    const textFallback = `📘 *MESH TECH MD*\n${totalNames} command names · ${totalCommands} handlers\nCategory page ${page}/${totalPages}\n\n${categoryLines.join('\n')}\n\nBrowse all commands: ${prefix}menupage 1 (${allCommandPages} pages)${page < totalPages ? `\nMore categories: ${prefix}menu ${page + 1}` : ''}`;
+    const now = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Nairobi',
+        dateStyle: 'medium',
+        timeStyle: 'short'
+    }).format(new Date());
+    const headerText = `╭━━━ *${compactMenuText(config.BOT_NAME || 'MESH TECH MD', 40)}* ━━━╮\n┃ 👋 Hello ${compactMenuText(pushname || 'there', 36)}\n┃ 🔥 Mode: ${(config.MODE || 'public').toUpperCase()}\n┃ ⚙️ Prefix: ${prefix}\n┃ 📌 ${totalNames} command names · ${totalCommands} handlers\n┃ 📂 ${groups.length} categories\n┃ ⏱ Uptime: ${formatMenuUptime(process.uptime())}\n┃ 🕒 ${now}\n╰━━━━━━━━━━━━━━━━━━━━╯`;
+    const readmore = String.fromCharCode(8206).repeat(4001);
+    const footer = config.BOT_FOOTER || '© Powered by MESH TECH MD';
+    const menuText = `${headerText}\n\n╔═❖•⊰ *𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗖𝗔𝗧𝗘𝗚𝗢𝗥𝗜𝗘𝗦* ⊱•❖═╗\n${categoryLines.join('\n')}\n╚══════════════════════╝\n\n📂 Choose a category from the dropdown sent next. The full catalogue is below.\n\n${readmore}\n\n╔═❖•⊰ *𝗙𝗨𝗟𝗟 𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗖𝗔𝗧𝗔𝗟𝗢𝗚𝗨𝗘* ⊱•❖═╗\n${buildCommandCatalogue(groups, prefix)}\n\n> *${footer}*`;
 
     // Send usable navigation over ordinary text before attempting WhatsApp's
     // native-flow message; this prevents unsupported/stalled dropdown sends
     // from leaving .menu with no visible reply.
     try {
-        await reply(textFallback);
+        await reply(menuText);
     } catch (error) {
-        console.error('[MESH TECH MD menu text fallback]', error.message);
+        console.error('[MESH TECH MD menu catalogue]', error.message);
     }
 
     try {
         await sendInteractiveMessage(sock, from, {
-            text: headerText,
-            footer: 'MESH TECH MD',
+            title: '📂 COMMAND DROPDOWN',
+            text: 'Select a category or choose the full command list below.',
+            footer,
             interactiveButtons: [
                 {
                     name: 'single_select',
                     buttonParamsJson: JSON.stringify({
-                        title: '📂 BROWSE MENU',
-                        sections: [{
-                            title: 'MESH TECH MD COMMANDS',
-                            rows
-                        }]
+                        title: '📜 OPEN COMMAND MENUS',
+                        sections: getMenuSections(groups, prefix, [{
+                            title: '📜 FULL COMMAND LIST',
+                            description: `Browse ${totalNames} names across ${totalCommands} handlers`,
+                            id: `${prefix}menupage 1`
+                        }])
                     })
                 }
             ]
@@ -172,28 +236,50 @@ mishu({
     category: 'menu',
     dontAddCommandList: true,
     filename: __filename
-}, async (sock, mek, m, { reply, q }) => {
+}, async (sock, mek, m, { from, reply, q }) => {
     const prefix = String(config.PREFIX || '.');
-    const [indexText, pageText] = String(q || '').trim().split(/\s+/);
-    const categoryIndex = Number.parseInt(indexText, 10);
+    const [categoryToken, pageText] = String(q || '').trim().split(/\s+/);
     const groups = getMenuCommandGroups();
-    const group = Number.isInteger(categoryIndex) ? groups[categoryIndex] : null;
-    if (!group) return reply(`📘 MESH TECH MD\nChoose a category with ${prefix}menu.`);
+    const group = groups.find(item => item.key === normalizeMenuCategory(categoryToken)) ||
+        (/^\d+$/.test(String(categoryToken || '')) ? groups[Number.parseInt(categoryToken, 10)] : null);
+    if (!group) return reply(`📘 MESH TECH MD\nChoose a category from the ${prefix}menu dropdown.`);
 
     const page = getMenuPage(pageText);
     const pageCount = Math.max(1, Math.ceil(group.commands.length / MENU_COMMAND_PAGE_SIZE));
     if (page > pageCount) return reply(`📘 ${group.category} has ${pageCount} command page(s).`);
     const start = (page - 1) * MENU_COMMAND_PAGE_SIZE;
+    const meta = getMenuCategoryMeta(group.category);
     const lines = group.commands.slice(start, start + MENU_COMMAND_PAGE_SIZE)
         .map((command, index) => formatMenuCommand(command, prefix, start + index + 1));
-    const backPage = Math.floor(categoryIndex / MENU_CATEGORY_PAGE_SIZE) + 1;
-    const navigation = [
-        page > 1 ? `Previous: ${prefix}menucategory ${categoryIndex} ${page - 1}` : '',
-        page < pageCount ? `Next: ${prefix}menucategory ${categoryIndex} ${page + 1}` : '',
-        `Categories: ${prefix}menu ${backPage}`
-    ].filter(Boolean).join('\n');
+    const categoryText = `╔═❖•⊰ ୧⍤⃝${meta.emoji} *${meta.label.toUpperCase()}* ⊱•❖═╗\n║${getMenuNameCount(group.commands)} command names · ${group.commands.length} handlers · page ${page}/${pageCount}\n╚══════════════════════╝\n\n${lines.join('\n')}\n\n📂 Use the dropdown below to switch categories or browse the full list.\n> *${config.BOT_FOOTER || '© Powered by MESH TECH MD'}*`;
+    try {
+        await reply(categoryText);
+    } catch (error) {
+        console.error('[MESH TECH MD category menu]', error.message);
+    }
 
-    return reply(`📘 *MESH TECH MD — ${group.category}*\n${getMenuNameCount(group.commands)} command names · ${group.commands.length} handlers · page ${page}/${pageCount}\n\n${lines.join('\n')}\n\n${navigation}`);
+    const extraRows = [
+        ...(page > 1 ? [{ title: '◀ PREVIOUS PAGE', description: `Page ${page - 1}`, id: `${prefix}menucategory ${group.key} ${page - 1}` }] : []),
+        ...(page < pageCount ? [{ title: '▶ NEXT PAGE', description: `Page ${page + 1}`, id: `${prefix}menucategory ${group.key} ${page + 1}` }] : []),
+        { title: '🏠 ALL CATEGORIES', description: 'Return to the main menu', id: `${prefix}menu` },
+        { title: '📜 FULL COMMAND LIST', description: 'Browse every command', id: `${prefix}menupage 1` }
+    ];
+    try {
+        await sendInteractiveMessage(sock, from, {
+            title: `୧⍤⃝${meta.emoji} ${meta.label}`,
+            text: 'Choose another category or continue browsing.',
+            footer: config.BOT_FOOTER || '© Powered by MESH TECH MD',
+            interactiveButtons: [{
+                name: 'single_select',
+                buttonParamsJson: JSON.stringify({
+                    title: '📂 BROWSE COMMANDS',
+                    sections: getMenuSections(groups, prefix, extraRows)
+                })
+            }]
+        });
+    } catch (error) {
+        console.error('[MESH TECH MD category dropdown]', error.message);
+    }
 });
 
 mishu({
@@ -202,26 +288,48 @@ mishu({
     category: 'menu',
     dontAddCommandList: true,
     filename: __filename
-}, async (sock, mek, m, { reply, q }) => {
+}, async (sock, mek, m, { from, reply, q }) => {
     const prefix = String(config.PREFIX || '.');
-    const allCommands = getMenuCommandGroups().flatMap(group =>
+    const groups = getMenuCommandGroups();
+    const allCommands = groups.flatMap(group =>
         group.commands.map(command => ({ command, category: group.category }))
     );
     const totalNames = getMenuNameCount(allCommands.map(entry => entry.command));
     const pageCount = Math.max(1, Math.ceil(allCommands.length / MENU_COMMAND_PAGE_SIZE));
     const page = getMenuPage(q);
-    if (page > pageCount) return reply(`📘 MESH TECH MD has ${pageCount} all-command page(s).`);
+    if (page > pageCount) return reply(`📘 MESH TECH MD has ${pageCount} command-list page(s).`);
 
     const start = (page - 1) * MENU_COMMAND_PAGE_SIZE;
     const lines = allCommands.slice(start, start + MENU_COMMAND_PAGE_SIZE)
         .map(({ command, category }, index) => formatMenuCommand(command, prefix, start + index + 1, category));
-    const navigation = [
-        page > 1 ? `Previous: ${prefix}menupage ${page - 1}` : '',
-        page < pageCount ? `Next: ${prefix}menupage ${page + 1}` : '',
-        `Categories: ${prefix}menu`
-    ].filter(Boolean).join('\n');
+    const pageText = `╔═❖•⊰ *𝗔𝗟𝗟 𝗠𝗘𝗦𝗛 𝗧𝗘𝗖𝗛 𝗖𝗢𝗠𝗠𝗔𝗡𝗗𝗦* ⊱•❖═╗\n║${totalNames} command names · ${allCommands.length} handlers · page ${page}/${pageCount}\n╚══════════════════════╝\n\n${lines.join('\n')}\n\n📂 Use the dropdown below to continue browsing.\n> *${config.BOT_FOOTER || '© Powered by MESH TECH MD'}*`;
+    try {
+        await reply(pageText);
+    } catch (error) {
+        console.error('[MESH TECH MD all commands]', error.message);
+    }
 
-    return reply(`📘 *MESH TECH MD — ALL COMMANDS*\n${totalNames} command names · ${allCommands.length} handlers · page ${page}/${pageCount}\n\n${lines.join('\n')}\n\n${navigation}`);
+    const extraRows = [
+        ...(page > 1 ? [{ title: '◀ PREVIOUS PAGE', description: `Page ${page - 1}`, id: `${prefix}menupage ${page - 1}` }] : []),
+        ...(page < pageCount ? [{ title: '▶ NEXT PAGE', description: `Page ${page + 1}`, id: `${prefix}menupage ${page + 1}` }] : []),
+        { title: '🏠 ALL CATEGORIES', description: 'Return to the category menu', id: `${prefix}menu` }
+    ];
+    try {
+        await sendInteractiveMessage(sock, from, {
+            title: '📜 ALL COMMANDS',
+            text: 'Select a page or category from the dropdown.',
+            footer: config.BOT_FOOTER || '© Powered by MESH TECH MD',
+            interactiveButtons: [{
+                name: 'single_select',
+                buttonParamsJson: JSON.stringify({
+                    title: '📂 BROWSE COMMANDS',
+                    sections: getMenuSections(groups, prefix, extraRows)
+                })
+            }]
+        });
+    } catch (error) {
+        console.error('[MESH TECH MD all-command dropdown]', error.message);
+    }
 });
 
 // ============================================
