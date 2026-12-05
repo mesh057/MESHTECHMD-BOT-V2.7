@@ -129,6 +129,21 @@ mishu({
 
     const headerText = `📘 *MESH TECH MD*\n\n👋 Hello ${compactMenuText(pushname || 'there', 40)}!\n📊 ${totalNames} command names · ${totalCommands} handlers\n📂 ${groups.length} categories · page ${page}/${totalPages}\n\nChoose a category below, or select *ALL COMMANDS* to browse the complete list.\nAliases are listed beside their command where configured.`;
 
+    const allCommandPages = Math.max(1, Math.ceil(totalCommands / MENU_COMMAND_PAGE_SIZE));
+    const categoryLines = visibleGroups.map(group =>
+        `• ${prefix}menucategory ${group.index} 1 — ${group.category} (${group.commands.length})`
+    );
+    const textFallback = `📘 *MESH TECH MD*\n${totalNames} command names · ${totalCommands} handlers\nCategory page ${page}/${totalPages}\n\n${categoryLines.join('\n')}\n\nBrowse all commands: ${prefix}menupage 1 (${allCommandPages} pages)${page < totalPages ? `\nMore categories: ${prefix}menu ${page + 1}` : ''}`;
+
+    // Send usable navigation over ordinary text before attempting WhatsApp's
+    // native-flow message; this prevents unsupported/stalled dropdown sends
+    // from leaving .menu with no visible reply.
+    try {
+        await reply(textFallback);
+    } catch (error) {
+        console.error('[MESH TECH MD menu text fallback]', error.message);
+    }
+
     try {
         await sendInteractiveMessage(sock, from, {
             text: headerText,
@@ -147,10 +162,7 @@ mishu({
             ]
         });
     } catch (error) {
-        console.error('[MESH TECH MD menu]', error.message);
-        const categoryLines = visibleGroups.map(group => `• ${prefix}menucategory ${group.index} 1 — ${group.category} (${group.commands.length})`);
-        const fallback = `📘 MESH TECH MD\n${totalNames} command names across ${totalCommands} handlers · category page ${page}/${totalPages}\n\n${categoryLines.join('\n')}\n• ${prefix}menupage 1 — browse all commands`;
-        return reply(fallback);
+        console.error('[MESH TECH MD menu dropdown]', error.message);
     }
 });
 
