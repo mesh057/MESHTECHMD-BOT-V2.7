@@ -1,0 +1,84 @@
+{
+  "name": "meshtech-md-bot-v2.5",
+  "version": "2.5.0",
+  "description": "MESHTECH MD BOT v2.5, a professional Multi-Device WhatsApp Bot built for the Mesh Tech community.",
+  "main": "./index.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node index.js",
+    "start": "node index.js",
+    "start:pm2": "pm2 start index.js --name meshtech-md-v2.5 --watch",
+    "start:multi-user": "node multi-user/server.js",
+    "stop": "pm2 stop meshtech-md-v2.5",
+    "restart": "pm2 restart meshtech-md-v2.5",
+    "logs": "pm2 logs meshtech-md-v2.5",
+    "monit": "pm2 monit",
+    "delete": "pm2 delete meshtech-md-v2.5",
+    "stash": "git stash && git stash drop"
+  },
+  "keywords": [
+    "meshtech",
+    "meshtech-md",
+    "whatsapp-bot",
+    "mesh-tech"
+  ],
+  "author": "Mesh Tech",
+  "license": "MIT",
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "*",
+    "@hapi/boom": "*",
+    "@vitalets/google-translate-api": "^9.2.0",
+    "@whiskeysockets/baileys": "6.7.24",
+    "acrcloud": "*",
+    "adm-zip": "*",
+    "audio-decode": "^2.2.3",
+    "axios": "^1.2.5",
+    "better-sqlite3": "^12.6.2",
+    "body-parser": "latest",
+    "buffer": "*",
+    "canvacord": "*",
+    "dotenv": "*",
+    "express": "^4.19.2",
+    "ffmpeg-static": "*",
+    "file-type": "17.1.6",
+    "fluent-ffmpeg": "*",
+    "form-data": "^4.0.1",
+    "fs": "^0.0.1-security",
+    "fs-extra": "^11.1.0",
+    "google-tts-api": "*",
+    "jimp": "*",
+    "mesh-btns": "git+https://github.com/mesh057/mesh-btns.git",
+    "mesh-dls": "git+https://github.com/mesh057/mesh-dls.git",
+    "mime-types": "^2.1.35",
+    "moment-timezone": "^0.5.45",
+    "mumaker": "^2.0.0",
+    "node-cache": "^5.1.2",
+    "node-fetch": "^3.3.2",
+    "path": "latest",
+    "pg": "*",
+    "pino": "^7.0.5",
+    "pm2": "latest",
+    "qrcode-terminal": "^0.12.0",
+    "ruhend-scraper": "^10.0.3",
+    "sequelize": "*",
+    "sharp": "^0.33.5",
+    "sqlite3": "5.1.7",
+    "wa-sticker-formatter": "^4.4.4"
+  },
+  "overrides": {
+    "wa-sticker-formatter": {
+      "sharp": "0.33.5"
+    }
+  },
+  "optionalDependencies": {
+    "@img/sharp-wasm32": "^0.33.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mesh057/MESHTECH-V2.5.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mesh057/MESHTECH-V2.5/issues"
+  },
+  "homepage": "https://github.com/mesh057/MESHTECH-V2.5#readme"
+}

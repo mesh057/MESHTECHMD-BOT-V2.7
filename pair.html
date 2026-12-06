@@ -833,8 +833,13 @@ h1:last-of-type {
             <span class="btn-inner"><i class="fas fa-link"></i> GET PAIR CODE</span>
         </button>
 
+        <button class="rgb-btn" onclick="reconnectSavedSession()" id="reconnectBtn">
+            <span class="btn-inner"><i class="fas fa-rotate"></i> RECONNECT SAVED SESSION</span>
+        </button>
+        <span class="hint">Reconnects without deleting saved authentication or requiring the admin token.</span>
+
         <button class="force-btn" onclick="forcePair()" id="forceBtn">
-            <span class="btn-inner"><i class="fas fa-bolt"></i> FORCE PAIRING</span>
+            <span class="btn-inner"><i class="fas fa-triangle-exclamation"></i> FORCE PAIRING (DESTRUCTIVE)</span>
         </button>
 
         <button class="dc-btn" onclick="disconnectBot()" id="dcBtn">
@@ -972,7 +977,7 @@ function copyCode() {
 // ─── SET LOADING STATE ───
 function setLoading(loading) {
     isLoading = loading;
-    const btns = ['pairBtn', 'forceBtn', 'dcBtn'];
+    const btns = ['pairBtn', 'reconnectBtn', 'forceBtn', 'dcBtn'];
     btns.forEach(id => {
         const btn = document.getElementById(id);
         btn.disabled = loading;
@@ -1028,6 +1033,38 @@ async function getCode() {
         showToast('❌ Server connection failed', 'error');
     }
 
+    setLoading(false);
+}
+
+// ============================================
+// 🔄 NON-DESTRUCTIVE RECONNECT
+// ============================================
+async function reconnectSavedSession() {
+    const num = document.getElementById('number').value.replace(/[^0-9]/g, '');
+    if (!/^\d{8,15}$/.test(num)) {
+        showResult('❌ ENTER A VALID INTERNATIONAL NUMBER', 'error');
+        return;
+    }
+    if (isLoading) return;
+    setLoading(true);
+    currentNumber = num;
+    showResult('⏳ RECONNECTING WITH SAVED SESSION...', 'info');
+    try {
+        const res = await fetch('/reconnect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ number: num })
+        });
+        const data = await res.json();
+        if (res.ok && data.status !== 'error') {
+            showResult('🔄 RECONNECT STARTED\nSaved authentication preserved', 'success');
+            showToast('Reconnect started without deleting the session.', 'success');
+        } else {
+            showResult(data.message || data.error || '❌ Reconnect failed', 'error');
+        }
+    } catch (e) {
+        showResult('❌ Server connection failed', 'error');
+    }
     setLoading(false);
 }
 

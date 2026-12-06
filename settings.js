@@ -28,9 +28,10 @@ if (fs.existsSync('.env')) {
 const DEFAULT_CHANNEL_LINK = 'https://whatsapp.com/channel/0029VbE6qLMJf05eWI2tRQ0c';
 const CHANNEL_LINK = process.env.CHANNEL_LINK || DEFAULT_CHANNEL_LINK;
 const BOT_FOOTER_BASE = String(process.env.BOT_FOOTER || '© Powered by MESH TECH MD').trim();
-const BOT_FOOTER = BOT_FOOTER_BASE.includes(CHANNEL_LINK)
-    ? BOT_FOOTER_BASE
-    : `${BOT_FOOTER_BASE}\n📢 WhatsApp Channel: ${CHANNEL_LINK}`;
+// Command footers intentionally contain only the configured footer text.
+// The channel link remains available as CHANNEL_LINK for connection messages,
+// but is never appended to command output.
+const BOT_FOOTER = BOT_FOOTER_BASE;
 
 // ──────────────────────────────────────────────
 //  📦 CONFIGURATION EXPORT
@@ -180,6 +181,13 @@ module.exports = {
      */
     AUTO_STATUS_MSG: process.env.AUTO_STATUS_MSG || '❤️ Nice status!',
 
+    /**
+     * @description Auto-react to ordinary incoming messages
+     * @type {string}
+     */
+    AUTO_REACT: process.env.AUTO_REACT || 'false',
+    AUTO_REACT_EMOJIS: process.env.AUTO_REACT_EMOJIS || '🌸,💖,✨,🎀,💕',
+
     // ═══════════════════════════════════════════
     //  💬 PRESENCE & CHAT SETTINGS
     // ═══════════════════════════════════════════
@@ -195,6 +203,10 @@ module.exports = {
      * @type {string}
      */
     AUTO_TYPING: process.env.AUTO_TYPING || 'false',
+
+    // Automatic conversational AI, ported from MESHTECH-V2.5.
+    CHATBOT: process.env.CHATBOT || 'false',
+    CHATBOT_MODE: process.env.CHATBOT_MODE || 'inbox',
 
     /**
      * @description Show recording indicator in chat

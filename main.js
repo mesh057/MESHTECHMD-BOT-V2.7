@@ -84,6 +84,7 @@ const { PresenceControl, BotActivityFilter } = require('./data/presence');
 const { getPrefix } = require('./lib/prefix');
 const { handleReaction } = require('./lib/reaction');
 const { fakevCard } = require('./lib/fakevCard');
+const { handleAutomaticChatbot } = require('./lib/chatbot');
 
 // ========== GITHUB CONFIG CHECK ==========
 const GITHUB_TOKEN = config.GITHUB_TOKEN || process.env.GITHUB_TOKEN;
@@ -350,7 +351,8 @@ async function setupCallHandlers(socket, number) {
 // ========== LOAD PLUGINS ==========
 const pluginsDir = path.join(__dirname, 'plugins');
 if (!fs.existsSync(pluginsDir)) fs.mkdirSync(pluginsDir, { recursive: true });
-const pluginFiles = fs.readdirSync(pluginsDir).filter(f => f.endsWith('.js'));
+// Sort so zz-legacy-v25.js loads last and modern V2.7 handlers take precedence.
+const pluginFiles = fs.readdirSync(pluginsDir).filter(f => f.endsWith('.js')).sort();
 mishuLog(`Loading ${pluginFiles.length} plugins...`, 'info');
 for (const file of pluginFiles) {
     try { require(path.join(pluginsDir, file)); }
@@ -611,7 +613,7 @@ async function mishuPair(number, res = null, options = {}) {
     }
 
     try {
-        if (activeSockets.has(sanitizedNumber)) {
+        if (activeSockets.has(sanitizedNumber) && !options.forceReconnect) {
             const currentStatus = sessionStatus.get(sanitizedNumber);
             if (currentStatus?.status === 'paired' && currentStatus.pairCode && res && !res.headersSent) {
                 return res.json({ code: currentStatus.pairCode, status: 'new_pairing', message: 'A pairing code is already pending.' });
@@ -621,6 +623,18 @@ async function mishuPair(number, res = null, options = {}) {
                 return res.json({ status: 'already_connected', message: 'Number is already connected or reconnecting.' });
             }
             return;
+        }
+
+        if (activeSockets.has(sanitizedNumber) && options.forceReconnect) {
+            const previousSocket = activeSockets.get(sanitizedNumber);
+            previousSocket?.ev?.removeAllListeners();
+            try { await previousSocket?.ws?.close(); } catch (error) {
+                mishuLog(`Reconnect socket close warning for ${sanitizedNumber}: ${error.message}`, 'warning');
+            }
+            activeSockets.delete(sanitizedNumber);
+            socketCreationTime.delete(sanitizedNumber);
+            sessionStatus.delete(sanitizedNumber);
+            mishuLog(`Reconnecting ${sanitizedNumber} with preserved authentication`, 'info');
         }
 
         const sessionPath = path.join(__dirname, 'session', `session_${sanitizedNumber}`);
@@ -1098,7 +1112,8 @@ Pairing does not add your account to the group automatically; tap the invite if 
                 }
 
                 const body = extractMessageBody(mek);
-                const isCmd = body.startsWith(prefix);
+                const activePrefix = getPrefix() || prefix;
+                const isCmd = body.startsWith(activePrefix);
 
                 if (!mek.message?.reactionMessage && config.CUSTOM_REACT === "true") {
                     const reactions = (config.CUSTOM_REACT_EMOJIS || "🥲,😂,👍🏻,🙂,😔").split(",");
@@ -1107,7 +1122,7 @@ Pairing does not add your account to the group automatically; tap the invite if 
                 }
 
                 if (mek.message?.reactionMessage) {
-                    handleReaction(m, true, senderNumber, botNumber, config);
+                    handleReaction(m, false, senderNumber, botNumber, config);
                 }
 
                 let bannedUsers = [];
@@ -1133,12 +1148,26 @@ Pairing does not add your account to the group automatically; tap the invite if 
                     if (mode === "groups" && !isGroup && !isOwner) return;
                 }
 
+                // V2.5-compatible automatic chatbot. Run it only after the
+                // ban and mode gates so it cannot bypass access restrictions.
+                if (!isCmd) {
+                    const chatbotHandled = await handleAutomaticChatbot({
+                        conn,
+                        mek,
+                        from,
+                        body,
+                        isGroup
+                    });
+                    if (chatbotHandled) return;
+                }
+
                 if (isCmd) {
-                    const cmdName = body.slice(prefix.length).trim().split(" ")[0].toLowerCase();
+                    const cmdName = body.slice(activePrefix.length).trim().split(" ")[0].toLowerCase();
                     const events = require("./mishu");
 
                     const cmd = events.commands.find(cmd =>
-                        cmd.pattern === cmdName || (cmd.alias && cmd.alias.includes(cmdName))
+                        String(cmd.pattern || '').toLowerCase() === cmdName ||
+                        (cmd.alias && cmd.alias.some(alias => String(alias).toLowerCase() === cmdName))
                     );
 
                     if (cmd) {
@@ -1189,9 +1218,12 @@ Pairing does not add your account to the group automatically; tap the invite if 
                             await cmd.function(commandConn, mek, m, context);
                         } catch (e) {
                             console.error("[ ❌ ] Command error", e.message);
-                            if (isOwner) {
-                                await m.reply(`❌ Command Error: ${e.message}`);
-                            }
+                            const errorMessage = isOwner
+                                ? `❌ Command Error (${cmdName}): ${e.message}`
+                                : `❌ The *${cmdName}* command failed. Please try again in a moment.`;
+                            await m.reply(errorMessage).catch(replyError => {
+                                console.error("[ ❌ ] Failed to report command error:", replyError.message);
+                            });
                         }
                     } else {
                         if (config.SEND_UNKNOWN_COMMAND === "true" && isOwner) {
@@ -1397,6 +1429,40 @@ router.get('/pairing.html', (req, res) => res.sendFile(path.join(__dirname, 'app
 router.get('/code', async (req, res) => {
     if (!req.query.number) return res.status(400).json({ status: 'error', error: 'Number required' });
     await mishuPair(req.query.number, res);
+});
+
+// Reconnect an existing saved session without deleting authentication data.
+// This is intentionally separate from /force-code and /force-reset, which are
+// destructive and remain protected by PAIRING_ADMIN_TOKEN.
+router.post('/reconnect', async (req, res) => {
+    const n = String(req.body?.number || '').replace(/\D/g, '');
+    if (!/^\d{8,15}$/.test(n)) {
+        return res.status(400).json({ status: 'error', message: 'A valid international phone number is required.' });
+    }
+
+    try {
+        const result = await new Promise(resolve => {
+            const mockResponse = {
+                headersSent: false,
+                json(payload) { this.headersSent = true; resolve(payload); return this; },
+                send(payload) { this.headersSent = true; resolve(payload); return this; },
+                status(code) { this.statusCode = code; return this; },
+            };
+            Promise.resolve(mishuPair(n, mockResponse, { forceReconnect: true })).catch(error => {
+                if (!mockResponse.headersSent) resolve({ status: 'error', message: error.message });
+            });
+        });
+        const statusCode = result?.status === 'error' ? 500 : 200;
+        return res.status(statusCode).json({
+            ...result,
+            status: result?.status === 'reconnecting' ? 'reconnecting' : result?.status || 'reconnecting',
+            message: result?.message || 'Reconnect started using the preserved session.',
+            data: { number: n, preservedAuth: true }
+        });
+    } catch (error) {
+        mishuLog(`Reconnect error for ${n}: ${error.message}`, 'error');
+        return res.status(500).json({ status: 'error', message: 'Reconnect failed.', error: error.message });
+    }
 });
 
 router.get('/status', async (req, res) => {

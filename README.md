@@ -126,6 +126,24 @@ The bot includes `.translate`, `.currency`, `.speak` (text-to-speech), and `.qr`
 
 These commands send their input to the third-party API over HTTPS. Do not send private or sensitive text. The API key is included as the provider's documented `x-apikey` header and `apikey` query parameter, so the API provider may record it in server-side request logs; use a dedicated key and rotate it if exposed. Other catalog endpoints that overlap existing features or involve personal-data lookup, temporary inboxes, or unverified downloads were not added.
 
+### Optional AI provider keys
+
+The AI commands (`.ai`, `.chatai`, `.openai`, `.gemini`, `.deepseek`, `.gpt4o`, `.gpt4o-mini`, `.venice`, `.letmegpt`) work without any key by rotating through free public models. For faster, more reliable and private answers, add your own OpenAI-compatible provider — OpenAI, Groq, OpenRouter, Together, Google's OpenAI-compatible endpoint, a local Ollama server, and so on.
+
+Set up to ten providers; they are tried in order before the free fallbacks:
+
+```text
+AI_PROVIDER_1_API_KEY=your-key
+AI_PROVIDER_1_BASE_URL=https://api.openai.com/v1
+AI_PROVIDER_1_MODEL=gpt-4o-mini
+AI_PROVIDER_2_API_KEY=your-key
+AI_PROVIDER_2_BASE_URL=https://api.groq.com/openai/v1
+AI_PROVIDER_2_MODEL=llama-3.3-70b-versatile
+```
+
+A single `OPENAI_API_KEY` (with optional `OPENAI_BASE_URL` and `OPENAI_MODEL`) also works as a shorthand. Keys are only sent to the endpoints you configure. Owners can run `.aicheck` at any time to see which providers are alive and how fast they answer.
+
+
 ## 𝟔. 𝐃𝐄𝐏𝐋𝐎𝐘𝐌𝐄𝐍𝐓 𝐒𝐄𝐂𝐓𝐈𝐎𝐍
 
 <details>
@@ -299,3 +317,20 @@ sudo systemctl restart mesh-bot
 - Repository: [MESHTECHMD-BOT-V2.7](https://github.com/mesh057/MESHTECHMD-BOT-V2.7)
 
 <p align="center"><b>🌸 MESH TECH MD • Keep your pairing code and SESSION_ID private 🌸</b></p>
+
+### V2.5 command compatibility: automatic chatbot
+
+V2.7 now includes the V2.5 automatic chatbot capability. The owner can use:
+
+```text
+.chatbot on       # reply automatically to ordinary inbox messages
+.chatbot off      # disable automatic replies
+.chatbot audio    # reply with a voice note
+.chatbotmode inbox|groups|allchats
+```
+
+Commands are ignored by the automatic chatbot, duplicate replies are throttled per chat, and short conversation history is kept per chat while the process is running. The `.ai`, `.chatai`, `.gpt`, `.gpt4`, and `.meshtechai` commands remain explicit one-shot AI commands. The full V2.5 command tree is also loaded through the complete compatibility adapter described below.
+
+### Complete V2.5 command compatibility
+
+The repository includes the complete V2.5 `commands/` and support tree under `legacy-v25/`. `plugins/zz-legacy-v25.js` adapts all V2.5 registrations to the V2.7 dispatcher. V2.7 handlers take precedence on name collisions; every V2.5-only command and alias is retained. This includes cPanel, games, sports, logos, notes, subscriptions, temporary mail, converters, search, tools, downloaders, and settings families.

@@ -14,6 +14,7 @@ const ffmpegPath = require('ffmpeg-static');
 const fs = require('fs');
 const path = require('path');
 const { fakevCard } = require('../lib/fakevCard');
+const { redxDownload } = require('../lib/redx-downloader');
 
 // ============ FFMPEG PATH SET ============
 ffmpeg.setFfmpegPath(ffmpegPath);
@@ -42,6 +43,14 @@ ${body}
 
 // ============ APIs (MULTIPLE FALLBACKS) ============
 const APIS = {
+    redx: async (url, type) => {
+        try {
+            return await redxDownload(url, type);
+        } catch (e) {
+            console.warn(`🌸 [VIDEO] RedX failed: ${e.message}`);
+            return { success: false };
+        }
+    },
     arslan: async (url, type) => {
         try {
             const endpoint = type === 'video' ? 'ytmp4' : 'ytmp3';

@@ -2,29 +2,18 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const config = require('../config');
 const {
     CHANNEL_FOOTER,
     appendChannelFooter,
     withChannelFooterSocket
 } = require('../lib/channel-footer');
 
-const channelUrl = config.CHANNEL_LINK;
-
-test('configured default footer contains the WhatsApp channel link', () => {
-    assert.ok(channelUrl);
-    assert.ok(config.BOT_FOOTER.includes(channelUrl));
-    assert.ok(CHANNEL_FOOTER.includes(channelUrl));
+test('command footer injection is disabled', () => {
+    assert.equal(CHANNEL_FOOTER, '');
+    assert.equal(appendChannelFooter('Command result'), 'Command result');
 });
 
-test('appendChannelFooter adds the channel footer and avoids duplicates', () => {
-    const message = appendChannelFooter('Command result');
-    assert.ok(message.startsWith('Command result'));
-    assert.ok(message.includes(channelUrl));
-    assert.equal(appendChannelFooter(message), message);
-});
-
-test('command socket appends the footer to text and media captions', async () => {
+test('command socket leaves text and media captions unchanged', async () => {
     const sent = [];
     const socket = withChannelFooterSocket({
         async sendMessage(jid, content, options) {
@@ -37,12 +26,12 @@ test('command socket appends the footer to text and media captions', async () =>
     await socket.sendMessage('chat@s.whatsapp.net', { image: { url: 'https://example.com/image.jpg' }, caption: 'Photo result' });
 
     assert.equal(sent.length, 2);
-    assert.ok(sent[0].content.text.includes(channelUrl));
-    assert.ok(sent[0].options.quoted);
-    assert.ok(sent[1].content.caption.includes(channelUrl));
+    assert.equal(sent[0].content.text, 'Ping response');
+    assert.equal(sent[0].options.quoted.key, 'incoming');
+    assert.equal(sent[1].content.caption, 'Photo result');
 });
 
-test('command socket sends the footer after captionless command output', async () => {
+test('captionless command output is sent without a separate footer message', async () => {
     const sent = [];
     const socket = withChannelFooterSocket({
         async sendMessage(jid, content) {
@@ -53,11 +42,11 @@ test('command socket sends the footer after captionless command output', async (
 
     await socket.sendMessage('chat@s.whatsapp.net', { audio: Buffer.from('audio') });
 
-    assert.equal(sent.length, 2);
-    assert.ok(sent[1].content.text.includes(channelUrl));
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].content.audio, Buffer.from('audio'));
 });
 
-test('command socket appends the link to the native interactive footer', async () => {
+test('interactive messages keep their original footer', async () => {
     let relayed;
     const socket = withChannelFooterSocket({
         async relayMessage(jid, payload) {
@@ -74,6 +63,5 @@ test('command socket appends the link to the native interactive footer', async (
         }
     });
 
-    assert.equal(relayed.jid, 'chat@s.whatsapp.net');
-    assert.ok(relayed.payload.interactiveMessage.footer.text.includes(channelUrl));
+    assert.equal(relayed.payload.interactiveMessage.footer.text, 'MESH TECH MD');
 });

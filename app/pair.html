@@ -575,9 +575,17 @@
             </button>
         </form>
 
+        <!-- ========== NON-DESTRUCTIVE RECONNECT ========== -->
+        <button class="btn-secondary" id="reconnectBtn" type="button">
+            <i class="fas fa-rotate"></i> Reconnect Saved Session
+        </button>
+        <div style="color: rgba(255,255,255,0.55); font-size: 11px; text-align: center; margin-top: 6px;">
+            Reconnects without deleting your saved session or requiring an admin token.
+        </div>
+
         <!-- ========== FORCE PAIRING ========== -->
         <button class="btn-secondary" id="forcePairBtn">
-            <i class="fas fa-sync-alt"></i> Force Pairing
+            <i class="fas fa-triangle-exclamation"></i> Force Pairing (Destructive)
         </button>
 
         <!-- ========== STATUS ========== -->
@@ -635,6 +643,7 @@
             const form = document.getElementById('pairForm');
             const numberInput = document.getElementById('numberInput');
             const pairBtn = document.getElementById('pairBtn');
+            const reconnectBtn = document.getElementById('reconnectBtn');
             const forcePairBtn = document.getElementById('forcePairBtn');
             const clearBtn = document.getElementById('clearBtn');
             const statusMessage = document.getElementById('statusMessage');
@@ -791,11 +800,54 @@
                 }
             }
 
+            // Restart only the in-memory socket while preserving local/GitHub auth.
+            async function reconnectSavedSession(number) {
+                const cleanNum = toKenyaInternationalNumber(number);
+                if (!cleanNum) {
+                    showStatus('Enter a valid Kenyan number: 9 digits after +254.', 'error');
+                    return false;
+                }
+                if (isLoading) return false;
+                setLoading(true);
+                hideStatus();
+                hidePairingCode();
+                try {
+                    const response = await fetch('/reconnect', {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ number: cleanNum })
+                    });
+                    const data = await response.json();
+                    if (response.ok && data.status !== 'error') {
+                        showStatus('🔄 Reconnecting with the preserved session...', 'info');
+                        setTimeout(async () => {
+                            try {
+                                const statusRes = await fetch(`/status?number=${cleanNum}`);
+                                const statusData = await statusRes.json();
+                                showStatus(statusData.isConnected ? '✅ Reconnected successfully!' : '⏳ Still connecting... Please wait.', statusData.isConnected ? 'success' : 'info');
+                            } catch (e) {}
+                        }, 5000);
+                        return true;
+                    }
+                    showStatus('❌ ' + (data.error || data.message || 'Reconnect failed'), 'error');
+                    return false;
+                } catch (error) {
+                    showStatus('❌ Network error. Check if bot is running.', 'error');
+                    return false;
+                } finally {
+                    setLoading(false);
+                }
+            }
+
             // ========== FORM SUBMIT ==========
             form.addEventListener('submit', async function(e) {
                 e.preventDefault();
                 const number = toKenyaInternationalNumber(numberInput.value);
                 await pairNumber(number, false);
+            });
+
+            reconnectBtn.addEventListener('click', async function() {
+                await reconnectSavedSession(numberInput.value);
             });
 
             // ========== FORCE PAIRING ==========
