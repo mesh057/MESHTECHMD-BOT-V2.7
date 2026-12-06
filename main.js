@@ -613,7 +613,7 @@ async function mishuPair(number, res = null, options = {}) {
     }
 
     try {
-        if (activeSockets.has(sanitizedNumber)) {
+        if (activeSockets.has(sanitizedNumber) && !options.forceReconnect) {
             const currentStatus = sessionStatus.get(sanitizedNumber);
             if (currentStatus?.status === 'paired' && currentStatus.pairCode && res && !res.headersSent) {
                 return res.json({ code: currentStatus.pairCode, status: 'new_pairing', message: 'A pairing code is already pending.' });
@@ -623,6 +623,18 @@ async function mishuPair(number, res = null, options = {}) {
                 return res.json({ status: 'already_connected', message: 'Number is already connected or reconnecting.' });
             }
             return;
+        }
+
+        if (activeSockets.has(sanitizedNumber) && options.forceReconnect) {
+            const previousSocket = activeSockets.get(sanitizedNumber);
+            previousSocket?.ev?.removeAllListeners();
+            try { await previousSocket?.ws?.close(); } catch (error) {
+                mishuLog(`Reconnect socket close warning for ${sanitizedNumber}: ${error.message}`, 'warning');
+            }
+            activeSockets.delete(sanitizedNumber);
+            socketCreationTime.delete(sanitizedNumber);
+            sessionStatus.delete(sanitizedNumber);
+            mishuLog(`Reconnecting ${sanitizedNumber} with preserved authentication`, 'info');
         }
 
         const sessionPath = path.join(__dirname, 'session', `session_${sanitizedNumber}`);
@@ -1417,6 +1429,40 @@ router.get('/pairing.html', (req, res) => res.sendFile(path.join(__dirname, 'app
 router.get('/code', async (req, res) => {
     if (!req.query.number) return res.status(400).json({ status: 'error', error: 'Number required' });
     await mishuPair(req.query.number, res);
+});
+
+// Reconnect an existing saved session without deleting authentication data.
+// This is intentionally separate from /force-code and /force-reset, which are
+// destructive and remain protected by PAIRING_ADMIN_TOKEN.
+router.post('/reconnect', async (req, res) => {
+    const n = String(req.body?.number || '').replace(/\D/g, '');
+    if (!/^\d{8,15}$/.test(n)) {
+        return res.status(400).json({ status: 'error', message: 'A valid international phone number is required.' });
+    }
+
+    try {
+        const result = await new Promise(resolve => {
+            const mockResponse = {
+                headersSent: false,
+                json(payload) { this.headersSent = true; resolve(payload); return this; },
+                send(payload) { this.headersSent = true; resolve(payload); return this; },
+                status(code) { this.statusCode = code; return this; },
+            };
+            Promise.resolve(mishuPair(n, mockResponse, { forceReconnect: true })).catch(error => {
+                if (!mockResponse.headersSent) resolve({ status: 'error', message: error.message });
+            });
+        });
+        const statusCode = result?.status === 'error' ? 500 : 200;
+        return res.status(statusCode).json({
+            ...result,
+            status: result?.status === 'reconnecting' ? 'reconnecting' : result?.status || 'reconnecting',
+            message: result?.message || 'Reconnect started using the preserved session.',
+            data: { number: n, preservedAuth: true }
+        });
+    } catch (error) {
+        mishuLog(`Reconnect error for ${n}: ${error.message}`, 'error');
+        return res.status(500).json({ status: 'error', message: 'Reconnect failed.', error: error.message });
+    }
 });
 
 router.get('/status', async (req, res) => {
