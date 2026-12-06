@@ -1189,9 +1189,12 @@ Pairing does not add your account to the group automatically; tap the invite if 
                             await cmd.function(commandConn, mek, m, context);
                         } catch (e) {
                             console.error("[ ❌ ] Command error", e.message);
-                            if (isOwner) {
-                                await m.reply(`❌ Command Error: ${e.message}`);
-                            }
+                            const errorMessage = isOwner
+                                ? `❌ Command Error (${cmdName}): ${e.message}`
+                                : `❌ The *${cmdName}* command failed. Please try again in a moment.`;
+                            await m.reply(errorMessage).catch(replyError => {
+                                console.error("[ ❌ ] Failed to report command error:", replyError.message);
+                            });
                         }
                     } else {
                         if (config.SEND_UNKNOWN_COMMAND === "true" && isOwner) {

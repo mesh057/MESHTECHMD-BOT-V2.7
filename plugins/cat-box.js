@@ -16,6 +16,44 @@ const config = require('../settings');
 // 📌 API BASE URL
 // ============================================
 const API_BASE = 'https://apis.davidcyriltech.my.id/uploader/catbox';
+const LITTERBOX_API = 'https://litterbox.catbox.moe/resources/internals/api.php';
+
+/**
+ * Upload a buffer to a public host. Tries the aggregator API first, then
+ * falls back to Litterbox (the temporary Catbox host, 72h retention) so
+ * the command keeps working when the first endpoint is down.
+ */
+async function uploadMedia(buffer, fileName, mimeType) {
+    try {
+        const form = new FormData();
+        form.append('file', buffer, { filename: fileName, contentType: mimeType });
+        const { data } = await axios.post(API_BASE, form, {
+            headers: { ...form.getHeaders(), 'Accept': 'application/json' },
+            timeout: 60000
+        });
+        if (data?.success && data?.url) {
+            return { url: data.url, provider: data.provider || 'catbox.moe' };
+        }
+        console.error('[Upload] Primary host rejected upload:', data?.message || 'unknown error');
+    } catch (error) {
+        console.error('[Upload] Primary host failed:', error.message);
+    }
+
+    const form = new FormData();
+    form.append('reqtype', 'fileupload');
+    form.append('time', '72h');
+    form.append('fileToUpload', buffer, { filename: fileName, contentType: mimeType });
+    const { data } = await axios.post(LITTERBOX_API, form, {
+        headers: form.getHeaders(),
+        timeout: 60000,
+        responseType: 'text'
+    });
+    const url = String(data || '').trim();
+    if (/^https?:\/\/\S+$/.test(url)) {
+        return { url, provider: 'litterbox.catbox.moe (72h)' };
+    }
+    throw new Error(`Upload failed: ${url.slice(0, 80) || 'no response'}`);
+}
 
 // ============================================
 // 🎀 GIRL STYLE HELPERS
@@ -154,34 +192,15 @@ mishu({
 
         // ── Upload to Catbox ──
         try {
-            const formData = new FormData();
-            formData.append('file', buffer, {
-                filename: fileName,
-                contentType: mimeType
-            });
-
-            const response = await axios.post(API_BASE, formData, {
-                headers: {
-                    ...formData.getHeaders(),
-                    'Accept': 'application/json'
-                },
-                timeout: 60000
-            });
-
-            const data = response.data;
-
-            if (!data.success || !data.url) {
-                return reply(`🌸 Upload failed: ${data.message || 'Unknown error'} 💕`);
-            }
-
-            const uploadUrl = data.url;
+            const upload = await uploadMedia(buffer, fileName, mimeType);
+            const uploadUrl = upload.url;
 
             // ── Send success with buttons ──
             const caption = girlBox('📤 UPLOAD SUCCESSFUL', [
                 ['✅', 'Status', 'Uploaded successfully'],
                 ['📁', 'File', fileName],
                 ['📦', 'Size', `${(buffer.length / 1024).toFixed(2)} KB`],
-                ['📤', 'Host', data.provider || 'catbox.moe'],
+                ['📤', 'Host', upload.provider],
                 ['🔗', 'URL', uploadUrl]
             ]);
 
@@ -219,7 +238,7 @@ mishu({
                     text: girlBox('📤 UPLOAD COMPLETE', [
                         ['✅', 'Status', 'Done!'],
                         ['🔗', 'URL', uploadUrl.length > 30 ? uploadUrl.substring(0, 30) + '...' : uploadUrl],
-                        ['📤', 'Host', data.provider || 'catbox.moe']
+                        ['📤', 'Host', upload.provider]
                     ]),
                     edit: waitMsg.key
                 });
@@ -297,34 +316,15 @@ mishu({
         ]));
 
         // ── Upload to Catbox ──
-        const formData = new FormData();
-        formData.append('file', buffer, {
-            filename: fileName,
-            contentType: mimeType
-        });
-
-        const response = await axios.post(API_BASE, formData, {
-            headers: {
-                ...formData.getHeaders(),
-                'Accept': 'application/json'
-            },
-            timeout: 60000
-        });
-
-        const data = response.data;
-
-        if (!data.success || !data.url) {
-            return reply(`🌸 Upload failed: ${data.message || 'Unknown error'} 💕`);
-        }
-
-        const uploadUrl = data.url;
+        const upload = await uploadMedia(buffer, fileName, mimeType);
+        const uploadUrl = upload.url;
 
         // ── Send success ──
         await sendInteractiveMessage(mishu, from, {
             text: girlBox('📤 UPLOAD SUCCESSFUL', [
                 ['✅', 'Status', 'Uploaded successfully'],
                 ['🔗', 'URL', uploadUrl],
-                ['📤', 'Host', data.provider || 'catbox.moe']
+                ['📤', 'Host', upload.provider]
             ]),
             footer: `💖 ${config.BOT_NAME || 'MESH TECH MD'}`,
             interactiveButtons: [
@@ -363,3 +363,5 @@ mishu({
 });
 
 console.log('🌸 CATBOX UPLOADER plugin loaded! 💖');
+
+module.exports = { uploadMedia };
