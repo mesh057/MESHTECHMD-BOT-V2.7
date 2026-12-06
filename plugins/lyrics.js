@@ -13,6 +13,52 @@ const { fakevCard } = require('../lib/fakevCard');
 // API Base URL
 const API_BASE = 'https://discardapi.dpdns.org/api/music/lyrics';
 
+// ── Lyrics sources ──────────────────────────────────────────────
+// The old provider goes down regularly, so lyrics.ovh (free, no key)
+// is used as a fallback. Both are tried before giving up.
+async function fromDiscardApi(song) {
+    const { data } = await axios.get(`${API_BASE}?apikey=qasim&song=${encodeURIComponent(song)}`, { timeout: 10000 });
+    const message = data?.result?.message;
+    if (!message?.lyrics) throw new Error('No lyrics returned');
+    return message;
+}
+
+async function fromLyricsOvh(song) {
+    let artist = '';
+    let title = song;
+
+    const split = song.split(/\s+-\s+|\s+by\s+/i);
+    if (split.length >= 2) {
+        artist = split[0].trim();
+        title = split.slice(1).join(' ').trim();
+    } else {
+        const { data: suggestions } = await axios.get(`https://api.lyrics.ovh/suggest/${encodeURIComponent(song)}`, { timeout: 10000 });
+        const first = suggestions?.data?.[0];
+        if (!first) throw new Error('Song not found');
+        artist = first.artist?.name || '';
+        title = first.title || song;
+    }
+
+    if (!artist) throw new Error('Artist not found');
+    const { data } = await axios.get(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`, { timeout: 15000 });
+    const lyrics = String(data?.lyrics || '').trim();
+    if (!lyrics) throw new Error('No lyrics returned');
+    return { artist, title, lyrics, image: null, url: null };
+}
+
+async function fetchLyrics(song) {
+    const sources = [fromDiscardApi, fromLyricsOvh];
+    for (const source of sources) {
+        try {
+            const result = await source(song);
+            if (result?.lyrics) return result;
+        } catch (error) {
+            console.error(`[Lyrics] ${source.name} failed:`, error.message);
+        }
+    }
+    return null;
+}
+
 mishu({
     pattern: "lyrics",
     alias: ["lyric", "songlyrics", "getlyrics", "lirik", "songtext"],
@@ -51,12 +97,8 @@ async (mishu, mek, m, { from, reply, text }) => {
             react: { text: "🎵", key: mek.key }
         });
 
-        // ✅ STEP 1: Fetch lyrics from API
-        const apiUrl = `${API_BASE}?apikey=qasim&song=${encodeURIComponent(text)}`;
-        const { data } = await axios.get(apiUrl, { timeout: 15000 });
-
-        // Check if lyrics found
-        const messageData = data?.result?.message;
+        // ✅ STEP 1: Fetch lyrics (multiple sources with fallback)
+        const messageData = await fetchLyrics(text);
         if (!messageData?.lyrics) {
             return reply(`🌸 Sorry, I couldn't find any lyrics for "${text}". 💕`);
         }
@@ -159,10 +201,7 @@ async (mishu, mek, m, { from, reply, text }) => {
             react: { text: "🎵", key: mek.key }
         });
 
-        const apiUrl = `${API_BASE}?apikey=qasim&song=${encodeURIComponent(text)}`;
-        const { data } = await axios.get(apiUrl, { timeout: 15000 });
-
-        const messageData = data?.result?.message;
+        const messageData = await fetchLyrics(text);
         if (!messageData?.lyrics) {
             return reply(`🌸 No lyrics found for "${text}". 💕`);
         }
@@ -225,10 +264,7 @@ async (mishu, mek, m, { from, reply, text }) => {
             react: { text: "📄", key: mek.key }
         });
 
-        const apiUrl = `${API_BASE}?apikey=qasim&song=${encodeURIComponent(text)}`;
-        const { data } = await axios.get(apiUrl, { timeout: 15000 });
-
-        const messageData = data?.result?.message;
+        const messageData = await fetchLyrics(text);
         if (!messageData?.lyrics) {
             return reply(`🌸 No lyrics found for "${text}". 💕`);
         }
