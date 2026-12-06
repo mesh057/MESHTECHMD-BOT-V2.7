@@ -15,6 +15,8 @@ The most important true gap requested here was the V2.5 automatic chatbot. V2.5 
 - Duplicate/cooldown protection, per-chat short conversation history, command exclusion, and group/inbox scope filtering.
 - `meshtechai` alias for the V2.5 explicit AI command.
 
-## V2.5 families still not ported wholesale
+## Complete import
 
-The remaining V2.5-only families include cPanel/panel administration, the full games suite, sports, logo generators, notes, subscription/payment commands, temporary mail, advanced search/tools, and several downloaders. These depend on V2.5-specific database models, APIs, or handler contracts and should be ported family-by-family rather than copied blindly. Existing V2.7 equivalents should keep their current names and aliases to avoid duplicate command registration.
+The complete V2.5 `commands/` tree and its supporting `meshtech/` modules are now included under `legacy-v25/`. The compatibility plugin loads all 340 V2.5 registrations and adapts them to the V2.7 dispatcher. In the combined bot, V2.7 handlers win when names collide, while V2.5-only command patterns and aliases are registered. The adapter covers cPanel/panel administration, games, sports, logos, notes, subscription/payment commands, temporary mail, converters, search/tools, downloaders, and settings.
+
+Two V2.5 body-listener registrations (`$` shell and `>` JavaScript owner tools) are also loaded as body events rather than ordinary command patterns.

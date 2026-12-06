@@ -351,7 +351,8 @@ async function setupCallHandlers(socket, number) {
 // ========== LOAD PLUGINS ==========
 const pluginsDir = path.join(__dirname, 'plugins');
 if (!fs.existsSync(pluginsDir)) fs.mkdirSync(pluginsDir, { recursive: true });
-const pluginFiles = fs.readdirSync(pluginsDir).filter(f => f.endsWith('.js'));
+// Sort so zz-legacy-v25.js loads last and modern V2.7 handlers take precedence.
+const pluginFiles = fs.readdirSync(pluginsDir).filter(f => f.endsWith('.js')).sort();
 mishuLog(`Loading ${pluginFiles.length} plugins...`, 'info');
 for (const file of pluginFiles) {
     try { require(path.join(pluginsDir, file)); }

@@ -329,4 +329,8 @@ V2.7 now includes the V2.5 automatic chatbot capability. The owner can use:
 .chatbotmode inbox|groups|allchats
 ```
 
-Commands are ignored by the automatic chatbot, duplicate replies are throttled per chat, and short conversation history is kept per chat while the process is running. The `.ai`, `.chatai`, `.gpt`, `.gpt4`, and `.meshtechai` commands remain explicit one-shot AI commands.
+Commands are ignored by the automatic chatbot, duplicate replies are throttled per chat, and short conversation history is kept per chat while the process is running. The `.ai`, `.chatai`, `.gpt`, `.gpt4`, and `.meshtechai` commands remain explicit one-shot AI commands. The full V2.5 command tree is also loaded through the complete compatibility adapter described below.
+
+### Complete V2.5 command compatibility
+
+The repository includes the complete V2.5 `commands/` and support tree under `legacy-v25/`. `plugins/zz-legacy-v25.js` adapts all V2.5 registrations to the V2.7 dispatcher. V2.7 handlers take precedence on name collisions; every V2.5-only command and alias is retained. This includes cPanel, games, sports, logos, notes, subscriptions, temporary mail, converters, search, tools, downloaders, and settings families.
