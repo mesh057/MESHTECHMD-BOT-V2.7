@@ -5,7 +5,7 @@
 // ============================================
 
 const { mishu } = require('../mishu');
-const config = require('../config');
+const runtimeSettings = require('../settings');
 const fs = require('fs');
 const path = require('path');
 
@@ -32,13 +32,20 @@ function loadConfig() {
         if (fs.existsSync(autoReactPath)) {
             return JSON.parse(fs.readFileSync(autoReactPath, 'utf-8'));
         }
-        return { ...defaultConfig };
+        return {
+            ...defaultConfig,
+            enabled: String(runtimeSettings.AUTO_REACT || 'false').toLowerCase() === 'true',
+            emojis: String(runtimeSettings.AUTO_REACT_EMOJIS || defaultConfig.emojis.join(','))
+                .split(',').map(value => value.trim()).filter(Boolean)
+        };
     } catch { return { ...defaultConfig }; }
 }
 
 function saveConfig(config) {
     try {
         fs.writeFileSync(autoReactPath, JSON.stringify(config, null, 2));
+        runtimeSettings.AUTO_REACT = config.enabled ? 'true' : 'false';
+        runtimeSettings.AUTO_REACT_EMOJIS = config.emojis.join(',');
         return true;
     } catch { return false; }
 }

@@ -7,6 +7,7 @@
 const { mishu } = require('../mishu');
 const config = require('../settings');
 const { sleep } = require('../lib/functions');
+const { setPrefix } = require('../lib/prefix');
 
 // ============================================
 // 📌 VARIABLES
@@ -31,6 +32,7 @@ mishu({
     if (!newPrefix) return reply("❌ Please provide a new prefix. Example: `.prefix !`");
 
     config.PREFIX = newPrefix;
+    setPrefix(newPrefix);
     return reply(`✅ Prefix successfully changed to *${newPrefix}*`);
 });
 
@@ -142,6 +144,7 @@ mishu({
 // ============================================
 mishu({
     pattern: "statusreact",
+    alias: ["autolikestatus", "autoreactstatus", "autostatuslike", "statuslike", "autolike", "likestatus"],
     desc: "🌸 Enable/disable auto status reaction",
     category: "settings",
     react: "❤️",
@@ -295,8 +298,8 @@ mishu({
 // 🤖 AUTOMATIC CHATBOT (V2.5 COMPATIBILITY)
 // ============================================
 mishu({
-    pattern: "setchatbot",
-    alias: ["chatbot", "setai"],
+    pattern: "chatbot",
+    alias: ["setchatbot", "setai"],
     desc: "🌸 Enable/disable automatic AI chat",
     category: "owner",
     react: "🤖",

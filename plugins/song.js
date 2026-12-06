@@ -2,9 +2,28 @@ const axios = require('axios');
 const yts = require('yt-search');
 const { mishu } = require('../mishu');
 const { fakevCard } = require('../lib/fakevCard');
+const { redxDownload } = require('../lib/redx-downloader');
 
 // API Base URL
 const BASE = 'https://apis.davidcyriltech.my.id';
+
+async function downloadAudio(videoUrl) {
+    try {
+        return await redxDownload(videoUrl, 'audio');
+    } catch (redxError) {
+        const apiUrl = `${BASE}/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
+        const { data } = await axios.get(apiUrl, { timeout: 60000 });
+        const downloadUrl = data?.result?.download_url ||
+            data?.result?.downloadUrl || data?.result?.url || data?.url ||
+            data?.link || data?.result?.download?.url;
+        if (!downloadUrl) throw redxError;
+        return {
+            downloadUrl,
+            title: data?.result?.metadata?.title || '🎵 Audio',
+            thumbnail: data?.result?.metadata?.thumbnail || ''
+        };
+    }
+}
 
 mishu({
     pattern: "audio",
@@ -84,15 +103,8 @@ async (mishu, mek, m, { from, reply, text, pushname }) => {
         }, { quoted: fakevCard });
 
         // ✅ STEP 2: Download Audio via API
-        const apiUrl = `${BASE}/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
-        const { data } = await axios.get(apiUrl, { timeout: 60000 });
-
-        const downloadUrl = data?.result?.download_url || 
-                           data?.result?.downloadUrl || 
-                           data?.result?.url || 
-                           data?.url || 
-                           data?.link || 
-                           data?.result?.download?.url;
+        const downloadResult = await downloadAudio(videoUrl);
+        const downloadUrl = downloadResult.downloadUrl;
 
         if (!downloadUrl) {
             throw new Error('🌸 Could not retrieve download link. Please try again! 💕');

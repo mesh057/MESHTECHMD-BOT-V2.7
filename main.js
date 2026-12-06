@@ -1100,20 +1100,8 @@ Pairing does not add your account to the group automatically; tap the invite if 
                 }
 
                 const body = extractMessageBody(mek);
-                const isCmd = body.startsWith(prefix);
-
-                // V2.5-compatible automatic chatbot. It only handles ordinary
-                // non-command messages and is controlled by .chatbot/.chatbotmode.
-                if (!isCmd) {
-                    const chatbotHandled = await handleAutomaticChatbot({
-                        conn,
-                        mek,
-                        from,
-                        body,
-                        isGroup
-                    });
-                    if (chatbotHandled) return;
-                }
+                const activePrefix = getPrefix() || prefix;
+                const isCmd = body.startsWith(activePrefix);
 
                 if (!mek.message?.reactionMessage && config.CUSTOM_REACT === "true") {
                     const reactions = (config.CUSTOM_REACT_EMOJIS || "🥲,😂,👍🏻,🙂,😔").split(",");
@@ -1122,7 +1110,7 @@ Pairing does not add your account to the group automatically; tap the invite if 
                 }
 
                 if (mek.message?.reactionMessage) {
-                    handleReaction(m, true, senderNumber, botNumber, config);
+                    handleReaction(m, false, senderNumber, botNumber, config);
                 }
 
                 let bannedUsers = [];
@@ -1148,12 +1136,26 @@ Pairing does not add your account to the group automatically; tap the invite if 
                     if (mode === "groups" && !isGroup && !isOwner) return;
                 }
 
+                // V2.5-compatible automatic chatbot. Run it only after the
+                // ban and mode gates so it cannot bypass access restrictions.
+                if (!isCmd) {
+                    const chatbotHandled = await handleAutomaticChatbot({
+                        conn,
+                        mek,
+                        from,
+                        body,
+                        isGroup
+                    });
+                    if (chatbotHandled) return;
+                }
+
                 if (isCmd) {
-                    const cmdName = body.slice(prefix.length).trim().split(" ")[0].toLowerCase();
+                    const cmdName = body.slice(activePrefix.length).trim().split(" ")[0].toLowerCase();
                     const events = require("./mishu");
 
                     const cmd = events.commands.find(cmd =>
-                        cmd.pattern === cmdName || (cmd.alias && cmd.alias.includes(cmdName))
+                        String(cmd.pattern || '').toLowerCase() === cmdName ||
+                        (cmd.alias && cmd.alias.some(alias => String(alias).toLowerCase() === cmdName))
                     );
 
                     if (cmd) {
