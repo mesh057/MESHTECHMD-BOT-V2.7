@@ -36,7 +36,7 @@ function runAI({ prefer, title, system }) {
 
 mishu({
     pattern: "ai",
-    alias: ["bot", "dj", "gpt", "gpt4", "bing"],
+    alias: ["bot", "dj", "gpt", "gpt4", "bing", "meshtechai"],
     desc: "Chat with the Mesh Tech AI assistant",
     category: "ai",
     react: "🤖",
@@ -45,7 +45,7 @@ mishu({
 
 mishu({
     pattern: "chatai",
-    alias: ["chatbot", "askai", "aichat"],
+    alias: ["askai", "aichat"],
     desc: "General AI chat assistant",
     category: "ai",
     react: "💬",

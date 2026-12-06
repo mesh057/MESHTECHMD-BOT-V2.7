@@ -317,3 +317,16 @@ sudo systemctl restart mesh-bot
 - Repository: [MESHTECHMD-BOT-V2.7](https://github.com/mesh057/MESHTECHMD-BOT-V2.7)
 
 <p align="center"><b>🌸 MESH TECH MD • Keep your pairing code and SESSION_ID private 🌸</b></p>
+
+### V2.5 command compatibility: automatic chatbot
+
+V2.7 now includes the V2.5 automatic chatbot capability. The owner can use:
+
+```text
+.chatbot on       # reply automatically to ordinary inbox messages
+.chatbot off      # disable automatic replies
+.chatbot audio    # reply with a voice note
+.chatbotmode inbox|groups|allchats
+```
+
+Commands are ignored by the automatic chatbot, duplicate replies are throttled per chat, and short conversation history is kept per chat while the process is running. The `.ai`, `.chatai`, `.gpt`, `.gpt4`, and `.meshtechai` commands remain explicit one-shot AI commands.

@@ -196,6 +196,10 @@ module.exports = {
      */
     AUTO_TYPING: process.env.AUTO_TYPING || 'false',
 
+    // Automatic conversational AI, ported from MESHTECH-V2.5.
+    CHATBOT: process.env.CHATBOT || 'false',
+    CHATBOT_MODE: process.env.CHATBOT_MODE || 'inbox',
+
     /**
      * @description Show recording indicator in chat
      * @type {string}

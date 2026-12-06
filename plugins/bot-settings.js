@@ -292,6 +292,44 @@ mishu({
 });
 
 // ============================================
+// 🤖 AUTOMATIC CHATBOT (V2.5 COMPATIBILITY)
+// ============================================
+mishu({
+    pattern: "setchatbot",
+    alias: ["chatbot", "setai"],
+    desc: "🌸 Enable/disable automatic AI chat",
+    category: "owner",
+    react: "🤖",
+    filename: __filename
+}, async (mishu, mek, m, { args, isOwner, reply }) => {
+    if (!isOwner) return reply("🌸 *Access Denied!* 💕");
+    const value = String(args[0] || '').toLowerCase();
+    const normalized = value === 'on' || value === 'true' ? 'true'
+        : value === 'off' || value === 'false' ? 'false'
+        : value === 'audio' ? 'audio' : null;
+    if (!normalized) return reply('🌸 Usage: .chatbot on/off/audio');
+    config.CHATBOT = normalized;
+    return reply(`✅ Automatic chatbot set to *${normalized === 'true' ? 'ON' : normalized === 'false' ? 'OFF' : 'AUDIO'}*`);
+});
+
+mishu({
+    pattern: "setchatbotmode",
+    alias: ["chatbotmode", "aimode"],
+    desc: "🌸 Set automatic chatbot scope",
+    category: "owner",
+    react: "🎯",
+    filename: __filename
+}, async (mishu, mek, m, { args, isOwner, reply }) => {
+    if (!isOwner) return reply("🌸 *Access Denied!* 💕");
+    const mode = String(args[0] || '').toLowerCase();
+    if (!['inbox', 'groups', 'allchats'].includes(mode)) {
+        return reply('🌸 Usage: .chatbotmode inbox/groups/allchats');
+    }
+    config.CHATBOT_MODE = mode;
+    return reply(`✅ Chatbot mode set to *${mode}*`);
+});
+
+// ============================================
 // 📢 BROADCAST
 // ============================================
 mishu({
@@ -344,6 +382,7 @@ mishu({
 │  ✿━━━━━━━━━━━━━━━✿
 │  ✿ 🔧 Prefix: ${config.PREFIX || '.'}
 │  ✿ 📌 Mode: ${config.MODE || 'public'}
+│  ✿ 🤖 Chatbot: ${config.CHATBOT || 'off'} (${config.CHATBOT_MODE || 'inbox'})
 │  ✿ ⌨️ Auto Typing: ${config.AUTO_TYPING || 'off'}
 │  ✿ 🟢 Always Online: ${config.ALWAYS_ONLINE || 'off'}
 │  ✿ 🎙️ Auto Recording: ${config.AUTO_RECORDING || 'off'}

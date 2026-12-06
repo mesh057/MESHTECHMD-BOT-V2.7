@@ -84,6 +84,7 @@ const { PresenceControl, BotActivityFilter } = require('./data/presence');
 const { getPrefix } = require('./lib/prefix');
 const { handleReaction } = require('./lib/reaction');
 const { fakevCard } = require('./lib/fakevCard');
+const { handleAutomaticChatbot } = require('./lib/chatbot');
 
 // ========== GITHUB CONFIG CHECK ==========
 const GITHUB_TOKEN = config.GITHUB_TOKEN || process.env.GITHUB_TOKEN;
@@ -1099,6 +1100,19 @@ Pairing does not add your account to the group automatically; tap the invite if 
 
                 const body = extractMessageBody(mek);
                 const isCmd = body.startsWith(prefix);
+
+                // V2.5-compatible automatic chatbot. It only handles ordinary
+                // non-command messages and is controlled by .chatbot/.chatbotmode.
+                if (!isCmd) {
+                    const chatbotHandled = await handleAutomaticChatbot({
+                        conn,
+                        mek,
+                        from,
+                        body,
+                        isGroup
+                    });
+                    if (chatbotHandled) return;
+                }
 
                 if (!mek.message?.reactionMessage && config.CUSTOM_REACT === "true") {
                     const reactions = (config.CUSTOM_REACT_EMOJIS || "🥲,😂,👍🏻,🙂,😔").split(",");
