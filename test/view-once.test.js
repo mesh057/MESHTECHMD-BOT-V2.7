@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildMediaMessage, unwrapViewOnceMessage } = require('../lib/view-once');
+const { buildMediaMessage, pairedAccountJid, unwrapViewOnceMessage } = require('../lib/view-once');
 
 test('unwraps V2 view-once image messages', () => {
     const media = unwrapViewOnceMessage({
@@ -46,4 +46,13 @@ test('builds WhatsApp media payloads for same-chat and DM delivery', () => {
     assert.equal(payload.mimetype, 'image/jpeg');
     assert.match(payload.caption, /View Once Retrieved/);
     assert.match(payload.caption, /hello/);
+});
+
+test('resolves the paired bot account as the automatic backup destination', () => {
+    assert.equal(
+        pairedAccountJid({ user: { id: '254700000001:7@s.whatsapp.net' } }),
+        '254700000001@s.whatsapp.net'
+    );
+    assert.equal(pairedAccountJid({ user: { id: '123456789@lid' } }), '123456789@lid');
+    assert.equal(pairedAccountJid({ user: {} }), null);
 });

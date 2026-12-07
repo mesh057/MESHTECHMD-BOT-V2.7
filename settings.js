@@ -189,7 +189,7 @@ module.exports = {
     AUTO_REACT_EMOJIS: process.env.AUTO_REACT_EMOJIS || '🌸,💖,✨,🎀,💕',
 
     /**
-     * @description Automatically forward received view-once media to owner DM
+     * @description Automatically forward received view-once media to this paired account's DM
      * @type {string}
      */
     AUTO_VIEW_ONCE_FORWARD: process.env.AUTO_VIEW_ONCE_FORWARD || 'true',
