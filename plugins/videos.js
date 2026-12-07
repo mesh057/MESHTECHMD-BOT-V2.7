@@ -138,7 +138,7 @@ async function trimVideo(inputPath, outputPath, start, duration) {
 // ============================================
 mishu({
     pattern: "video",
-    alias: ["ytv", "video3", "video2", "video4"],
+    alias: ["ytv", "video3", "video2", "video4", "ytmp4", "ytvideo", "yt"],
     desc: "🌸 Download YouTube video",
     category: "download",
     react: "🌸",

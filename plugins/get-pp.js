@@ -11,7 +11,7 @@ const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 
 mishu({
     pattern: "getpp",
-    alias: ["dlpp", "profilepic", "getdp", "pp", "profile"],
+    alias: ["dlpp", "profilepic", "getdp", "dp", "pp", "profile"],
     desc: "🌸 Get user profile picture",
     category: "general",
     react: "🌸",

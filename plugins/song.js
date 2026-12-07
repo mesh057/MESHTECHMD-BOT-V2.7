@@ -27,7 +27,7 @@ async function downloadAudio(videoUrl) {
 
 mishu({
     pattern: "audio",
-    alias: ["mp3", "song", "gana", "play", "ytmp3", "ytaudio", "playaudio", "music", "melody"],
+    alias: ["mp3", "song", "gana", "play", "ytmp3", "ytvid-audio", "ytaudio2", "ytaudio", "playaudio", "music", "melody"],
     desc: "🌸 Download YouTube Audio as MP3",
     category: "download",
     react: "🎵",

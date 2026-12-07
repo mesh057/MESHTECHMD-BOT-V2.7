@@ -52,7 +52,7 @@ function saveConfig(config) {
 
 mishu({
     pattern: "autoreact",
-    alias: ["ar", "reactauto"],
+    alias: ["ar", "reactauto", "autoreacts"],
     desc: "🌸 Toggle auto react",
     category: "settings",
     react: "🌸",
