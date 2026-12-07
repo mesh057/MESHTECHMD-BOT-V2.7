@@ -6,6 +6,7 @@
 const { mishu, commands } = require('../mishu');
 const { sendInteractiveMessage } = require('gifted-btns');
 const config = require('../config');
+const packageInfo = require('../package.json');
 
 // ============================================
 // 📌 MENU SETTINGS
@@ -36,6 +37,46 @@ const MENU_CATEGORY_META = {
     tools: { label: 'Tools Menu', emoji: '🛠️' },
     utility: { label: 'Utility Menu', emoji: '🔧' }
 };
+
+// Presentation categories intentionally follow the compact, human-friendly
+// labels used by the supplied WhatsApp menu reference. Several implementation
+// categories are merged for display without changing command registration.
+const MENU_PRESENTATION_META = {
+    ai: { label: 'AI Menu', emoji: '🧠' },
+    audio: { key: 'converter', label: 'Converter Menu', emoji: '💐' },
+    cpanel: { label: 'Cpanel Menu', emoji: '💐' },
+    converter: { label: 'Converter Menu', emoji: '💐' },
+    channel: { key: 'general', label: 'General Menu', emoji: '✨' },
+    download: { key: 'downloader', label: 'Downloader Menu', emoji: '💐' },
+    downloader: { label: 'Downloader Menu', emoji: '💐' },
+    fun: { key: 'game', label: 'Game Menu', emoji: '🎮' },
+    game: { label: 'Game Menu', emoji: '🎮' },
+    general: { label: 'General Menu', emoji: '✨' },
+    group: { label: 'Group Menu', emoji: '👥' },
+    info: { key: 'general', label: 'General Menu', emoji: '✨' },
+    main: { key: 'general', label: 'General Menu', emoji: '✨' },
+    media: { key: 'downloader', label: 'Downloader Menu', emoji: '💐' },
+    menu: { key: 'general', label: 'General Menu', emoji: '✨' },
+    music: { key: 'search', label: 'Search Menu', emoji: '💐' },
+    logo: { label: 'Logo Menu', emoji: '🎨' },
+    notes: { label: 'Notes Menu', emoji: '💐' },
+    search: { label: 'Search Menu', emoji: '💐' },
+    religion: { label: 'Religion Menu', emoji: '💐' },
+    sports: { label: 'Sports Menu', emoji: '💐' },
+    tempmail: { label: 'Tempmail Menu', emoji: '💐' },
+    owner: { label: 'Owner Menu', emoji: '🐦‍🔥' },
+    security: { key: 'owner', label: 'Owner Menu', emoji: '🐦‍🔥' },
+    settings: { key: 'owner', label: 'Owner Menu', emoji: '🐦‍🔥' },
+    tools: { label: 'Tools Menu', emoji: '🛠️' },
+    utility: { key: 'tools', label: 'Tools Menu', emoji: '🛠️' },
+    uploader: { key: 'downloader', label: 'Downloader Menu', emoji: '💐' }
+};
+const MENU_PRESENTATION_ORDER = [
+    'ai', 'converter', 'cpanel', 'downloader', 'game', 'general', 'group',
+    'logo', 'notes', 'owner', 'religion', 'search', 'sports', 'tempmail', 'tools'
+];
+const MENU_MAX_MESSAGE_LENGTH = 58000;
+const MENU_READMORE = String.fromCharCode(8206).repeat(4001);
 
 // ============================================
 // 📌 CATEGORY IMAGES
@@ -69,20 +110,35 @@ function getMenuCategoryMeta(category) {
     return { key, label: `${readable} Menu`, emoji: '💐' };
 }
 
+function getMenuPresentationMeta(category) {
+    const sourceKey = normalizeMenuCategory(category);
+    const presentation = MENU_PRESENTATION_META[sourceKey] || {
+        key: sourceKey,
+        label: `${String(category || 'General').trim().replace(/[_-]+/g, ' ')} Menu`,
+        emoji: '💐'
+    };
+    return {
+        key: presentation.key || sourceKey,
+        label: presentation.label,
+        emoji: presentation.emoji
+    };
+}
+
 function getMenuCommandGroups() {
     const groups = new Map();
     for (const command of commands) {
         const pattern = String(command?.pattern || '').trim();
         if (!pattern || MENU_INTERNAL_COMMANDS.has(pattern.toLowerCase())) continue;
         const category = String(command.category || 'general').trim() || 'general';
-        const key = normalizeMenuCategory(category);
-        if (!groups.has(key)) groups.set(key, { category, key, commands: [] });
+        const presentation = getMenuPresentationMeta(category);
+        const key = presentation.key;
+        if (!groups.has(key)) groups.set(key, { category: presentation.label.replace(/ Menu$/, ''), key, commands: [] });
         groups.get(key).commands.push(command);
     }
 
-    const order = new Map(MENU_CATEGORY_ORDER.map((category, index) => [category, index]));
+    const order = new Map(MENU_PRESENTATION_ORDER.map((category, index) => [category, index]));
     return Array.from(groups.values())
-        .sort((a, b) => (order.get(a.key) ?? MENU_CATEGORY_ORDER.length) - (order.get(b.key) ?? MENU_CATEGORY_ORDER.length) || a.category.localeCompare(b.category))
+        .sort((a, b) => (order.get(a.key) ?? MENU_PRESENTATION_ORDER.length) - (order.get(b.key) ?? MENU_PRESENTATION_ORDER.length) || a.category.localeCompare(b.category))
         .map((group, index) => ({ ...group, index }));
 }
 
@@ -168,6 +224,81 @@ function buildCommandCatalogue(groups, prefix) {
     }).join('\n\n');
 }
 
+function formatReferenceMenuCommand(command, prefix, index, category = '') {
+    const pattern = String(command.pattern || '').trim();
+    const commandPrefix = command.on === 'body' ? '' : prefix;
+    const meta = getMenuPresentationMeta(category || command.category);
+    return `║${String(index).padStart(3, '0')} ⟿ ${meta.emoji} *${commandPrefix}${pattern}* ${meta.emoji}`;
+}
+
+function buildReferenceCommandCatalogue(groups, prefix) {
+    let commandNumber = 0;
+    return groups.map(group => {
+        const meta = getMenuPresentationMeta(group.key || group.category);
+        const commandLines = group.commands.map(command =>
+            formatReferenceMenuCommand(command, prefix, ++commandNumber, group.key || group.category)
+        );
+        return `╔═❖•⊰ ୧⍤⃝${meta.emoji} *${meta.label}* ⊱•❖═╗\n${commandLines.join('\n')}\n╚═══════════════════╝`;
+    }).join('\n\n');
+}
+
+function maskMenuNumber(value) {
+    const digits = String(value || '').replace(/\D/g, '');
+    if (!digits) return 'not configured';
+    return digits.length <= 4 ? digits : `${'•'.repeat(digits.length - 4)}${digits.slice(-4)}`;
+}
+
+function buildReferenceMenuHeader({ pushname, prefix, totalNames, totalCommands, categoryCount }) {
+    const now = new Date();
+    const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', dateStyle: 'short' }).format(now);
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', timeStyle: 'medium' }).format(now);
+    const memory = `${(process.memoryUsage().rss / 1024 / 1024).toFixed(1)} MB`;
+    const ownerNumber = Array.isArray(config.OWNER_NUMBER) ? config.OWNER_NUMBER[0] : config.OWNER_NUMBER;
+    return `╭━━━ *𝗠𝗘𝗦𝗛-𝗧𝗘𝗖𝗛 𝗠𝗗 𝗕𝗢𝗧* ━━━╮\n` +
+        `┃ 🌆 𝗚𝗼𝗼𝗱 𝗱𝗮𝘆, *${compactMenuText(pushname || 'there', 28)}*\n` +
+        `┃ 🔥 *𝗺𝗼𝗱𝗲:* ${(config.MODE || 'public').toUpperCase()} | FULL POWER\n` +
+        `┃ 💀 *𝗽𝗿𝗼𝘁𝗼𝗰𝗼𝗹:* MESH TECH CORE\n` +
+        `┃ 👑 *𝗼𝘄𝗻𝗲𝗿:* ${compactMenuText(config.OWNER_NAME || 'MESH TECH MD', 28)}\n` +
+        `┃ 📞 *𝗻𝘂𝗺𝗯𝗲𝗿:* ${maskMenuNumber(ownerNumber)}\n` +
+        `┃ ⚙️ *𝘃𝗲𝗿𝘀𝗶𝗼𝗻:* ${packageInfo.version || '2.7.0'}\n` +
+        `┃ ⏳ *𝘂𝗽𝘁𝗶𝗺𝗲:* ${formatMenuUptime(process.uptime())}\n` +
+        `┃ 📅 *𝗱𝗮𝘁𝗲:* ${date}\n` +
+        `┃ 🕒 *𝘁𝗶𝗺𝗲:* ${time}\n` +
+        `┃ 📌 *𝗰𝗼𝗺𝗺𝗮𝗻𝗱𝘀:* ${totalNames} names / ${totalCommands} handlers\n` +
+        `┃ 📂 *𝗰𝗮𝘁𝗲𝗴𝗼𝗿𝗶𝗲𝘀:* ${categoryCount}\n` +
+        `┃ 📱 *𝗽𝗿𝗲𝗳𝗶𝘅:* ${prefix}\n` +
+        `┃ 🧠 *𝗿𝗮𝗺:* ${memory}\n` +
+        `╰━━━━━━━━━━━━━━━━━━╯`;
+}
+
+function splitMenuText(text, maxLength = MENU_MAX_MESSAGE_LENGTH) {
+    if (String(text).length <= maxLength) return [String(text)];
+    const sections = String(text).split('\n\n');
+    const chunks = [];
+    let current = '';
+    for (const section of sections) {
+        if (section.length > maxLength) {
+            if (current) {
+                chunks.push(current);
+                current = '';
+            }
+            for (let offset = 0; offset < section.length; offset += maxLength) {
+                chunks.push(section.slice(offset, offset + maxLength));
+            }
+            continue;
+        }
+        const candidate = current ? `${current}\n\n${section}` : section;
+        if (current && candidate.length > maxLength) {
+            chunks.push(current);
+            current = section;
+        } else {
+            current = candidate;
+        }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+}
+
 // ============================================
 // 📚 DYNAMIC MESH TECH COMMAND MENU
 // ============================================
@@ -183,19 +314,15 @@ mishu({
     const groups = getMenuCommandGroups();
     const totalCommands = groups.reduce((total, group) => total + group.commands.length, 0);
     const totalNames = getMenuNameCount(groups.flatMap(group => group.commands));
-    const categoryLines = groups.map(group => {
-        const meta = getMenuCategoryMeta(group.category);
-        return `║${meta.emoji} ${meta.label} — ${group.commands.length} handlers`;
+    const footer = '© Powered by MESH TECH MD';
+    const headerText = buildReferenceMenuHeader({
+        pushname,
+        prefix,
+        totalNames,
+        totalCommands,
+        categoryCount: groups.length
     });
-    const now = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Africa/Nairobi',
-        dateStyle: 'medium',
-        timeStyle: 'short'
-    }).format(new Date());
-    const headerText = `╭━━━ *${compactMenuText(config.BOT_NAME || 'MESH TECH MD', 40)}* ━━━╮\n┃ 👋 Hello ${compactMenuText(pushname || 'there', 36)}\n┃ 🔥 Mode: ${(config.MODE || 'public').toUpperCase()}\n┃ ⚙️ Prefix: ${prefix}\n┃ 📌 ${totalNames} command names · ${totalCommands} handlers\n┃ 📂 ${groups.length} categories\n┃ ⏱ Uptime: ${formatMenuUptime(process.uptime())}\n┃ 🕒 ${now}\n╰━━━━━━━━━━━━━━━━━━━━╯`;
-    const readmore = String.fromCharCode(8206).repeat(4001);
-    const footer = config.BOT_FOOTER || '© Powered by MESH TECH MD';
-    const menuText = `${headerText}\n\n╔═❖•⊰ *𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗖𝗔𝗧𝗘𝗚𝗢𝗥𝗜𝗘𝗦* ⊱•❖═╗\n${categoryLines.join('\n')}\n╚══════════════════════╝\n\n📂 Choose a category from the dropdown sent next. The full catalogue is below.\n\n${readmore}\n\n╔═❖•⊰ *𝗙𝗨𝗟𝗟 𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗖𝗔𝗧𝗔𝗟𝗢𝗚𝗨𝗘* ⊱•❖═╗\n${buildCommandCatalogue(groups, prefix)}\n\n> *${footer}*`;
+    const menuText = `${headerText}\n\n${MENU_READMORE}\n\n╔═❖•⊰ *𝗖𝗢𝗠𝗠𝗔𝗡𝗗 𝗠𝗘𝗡𝗨* ⊱•❖═╗\n║୧⍤⃝💐 𝗔𝗹𝗹 𝗹𝗼𝗮𝗱𝗲𝗱 𝗰𝗼𝗺𝗺𝗮𝗻𝗱𝘀\n╚═══════════════════╝\n${buildReferenceCommandCatalogue(groups, prefix)}\n\n> *${footer}*`;
 
     // Show the configured MESH TECH banner with the primary .menu response.
     try {
@@ -211,7 +338,13 @@ mishu({
     // native-flow message; this prevents unsupported/stalled dropdown sends
     // from leaving .menu with no visible reply.
     try {
-        await reply(menuText);
+        const menuChunks = splitMenuText(menuText);
+        await reply(menuChunks[0]);
+        for (let index = 1; index < menuChunks.length; index += 1) {
+            await sock.sendMessage(from, {
+                text: `📚 *MESH-TECH MD COMMAND MENU — CONTINUED ${index + 1}/${menuChunks.length}*\n\n${menuChunks[index]}`
+            }, { quoted: mek });
+        }
     } catch (error) {
         console.error('[MESH TECH MD menu catalogue]', error.message);
     }
@@ -718,3 +851,13 @@ mishu({
 
 console.log('🌸 MESH TECH MD - Dynamic command dropdown and pagination loaded!');
 console.log(`📌 Category menu images: ${Object.keys(CATEGORY_IMAGES).length}`);
+
+module.exports = {
+    buildReferenceCommandCatalogue,
+    buildReferenceMenuHeader,
+    getMenuCommandGroups,
+    getMenuPresentationMeta,
+    splitMenuText,
+    MENU_MAX_MESSAGE_LENGTH,
+    MENU_READMORE
+};
