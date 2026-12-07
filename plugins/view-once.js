@@ -1,487 +1,187 @@
 // ============================================
-// 🌸 VIEW ONCE PLUGIN - MESH TECH MD (FINAL)
-// 👑 Developer: MESH TECH MD
-// 🔥 Fixed: Unsupported media type error
+// MESH TECH MD — VIEW-ONCE TOOLS
 // ============================================
 
-const { fakevCard } = require('../lib/fakevCard');
 const { mishu } = require('../mishu');
-const config = require('../settings');
+const settings = require('../settings');
+const {
+    autoForwardViewOnce,
+    downloadViewOnce,
+    getQuotedRaw,
+    isAutoForwardEnabled,
+    ownerJids,
+    sendViewOnce,
+    setAutoForwardEnabled,
+    unwrapViewOnceMessage
+} = require('../lib/view-once');
 
-// ============================================
-// 🎀 GIRL THEME KEYWORDS
-// ============================================
 const positiveKeywords = [
-  "🌸", "💖", "✨", "🎀", "💕", "💝", "🌺", "🦋", "👸", "💗",
-  "nice", "good", "cute", "beautiful", "gorgeous", "lovely",
-  "wow", "super", "amazing", "queen", "princess", "😍", "🥰",
-  "🌝", "🥵", "💋", "👍", "🌚", "😩"
+    '🌸', '💖', '✨', '🎀', '💕', '💝', '🌺', '🦋', '👸', '💗',
+    'nice', 'good', 'cute', 'beautiful', 'gorgeous', 'lovely', 'wow',
+    'super', 'amazing', 'queen', 'princess', '😍', '🥰', '🌝', '🥵',
+    '💋', '👍', '🌚', '😩'
 ];
 
-// ============================================
-// 🔥 VIEW ONCE HANDLER (FULLY FIXED)
-// ============================================
+const VIEW_ONCE_REACTION_EMOJIS = [
+    '👍', '❤️', '🔥', '😂', '😮', '😢', '🙏', '😍', '👏', '💯', '🤣', '😊',
+    '🥰', '😎', '🤩', '🎉', '💖', '✨', '👌', '😭', '😡', '🤍', '🖤', '💔',
+    '😅', '🤔', '😱', '🥺', '😘', '🙌'
+];
 
-async function handleViewOnce(client, mek, m, context) {
+function helpText() {
+    return `╭═══ VIEW ONCE TOOLS ═══╮
+│ .vv   — show media here
+│ .vv2  — send media to your DM
+│ .👍    — react to replied media
+╰═══════════════════════╯
+
+Reply to a view-once image, video, or audio message.`;
+}
+
+function quotedMedia(quoted, quotedMessage, mek) {
+    return unwrapViewOnceMessage(getQuotedRaw(quoted, quotedMessage, mek));
+}
+
+async function handleViewOnce(client, mek, context, destination) {
+    const { from, reply, quoted, quotedMessage, sender } = context;
+    const media = quotedMedia(quoted, quotedMessage, mek);
+    if (!media) return reply('🌸 Please reply to a view-once image, video, or audio message.');
+
+    let buffer;
     try {
-        const { from, reply, quoted, isReply, repliedType, sender } = context;
-
-        // ============================================
-        // 🔥 CHECK REPLY
-        // ============================================
-
-        let viewOnceContent = null;
-        let isViewOnce = false;
-        let buffer = null;
-        let mtype = null;
-        let originalCaption = '';
-        let mimetype = '';
-        let ptt = false;
-
-        // ── Get quoted message ──
-        const quotedMsg = quoted?.msg || 
-                          quoted || 
-                          mek?.quoted || 
-                          mek?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-
-        if (!quotedMsg) {
-            return reply(`🌸 Please reply to a *view once* image/video/audio message.\n\n*Use:* .vv [reply]`);
-        }
-
-        // ── Check if view once ──
-        if (quotedMsg.viewOnce) {
-            isViewOnce = true;
-            viewOnceContent = quotedMsg;
-        } else if (quotedMsg.viewOnceMessage) {
-            isViewOnce = true;
-            viewOnceContent = quotedMsg.viewOnceMessage.message;
-        } else if (quotedMsg.viewOnceMessageV2) {
-            isViewOnce = true;
-            viewOnceContent = quotedMsg.viewOnceMessageV2.message;
-        } else if (quotedMsg.viewOnceMessageV2Extension) {
-            isViewOnce = true;
-            viewOnceContent = quotedMsg.viewOnceMessageV2Extension.message;
-        } else if (quotedMsg.imageMessage?.viewOnce) {
-            isViewOnce = true;
-            viewOnceContent = quotedMsg.imageMessage;
-        } else if (quotedMsg.videoMessage?.viewOnce) {
-            isViewOnce = true;
-            viewOnceContent = quotedMsg.videoMessage;
-        }
-
-        if (!isViewOnce || !viewOnceContent) {
-            return reply(`🌸 Please reply to a *view once* image/video/audio message! 💕`);
-        }
-
-        // ── Get caption ──
-        if (viewOnceContent.imageMessage) {
-            originalCaption = viewOnceContent.imageMessage.caption || '';
-            mimetype = viewOnceContent.imageMessage.mimetype || 'image/jpeg';
-            mtype = 'image';
-        } else if (viewOnceContent.videoMessage) {
-            originalCaption = viewOnceContent.videoMessage.caption || '';
-            mimetype = viewOnceContent.videoMessage.mimetype || 'video/mp4';
-            mtype = 'video';
-        } else if (viewOnceContent.audioMessage) {
-            mimetype = viewOnceContent.audioMessage.mimetype || 'audio/mpeg';
-            ptt = viewOnceContent.audioMessage.ptt || false;
-            mtype = 'audio';
-        } else {
-            // Try to detect from content
-            if (viewOnceContent.mimetype) {
-                if (viewOnceContent.mimetype.startsWith('image')) {
-                    mtype = 'image';
-                } else if (viewOnceContent.mimetype.startsWith('video')) {
-                    mtype = 'video';
-                } else if (viewOnceContent.mimetype.startsWith('audio')) {
-                    mtype = 'audio';
-                }
-            }
-        }
-
-        // ── If still no mtype ──
-        if (!mtype) {
-            return reply(`🌸 Unsupported media type! Please reply to image/video/audio view once. 💕`);
-        }
-
-        // ── Download ──
-        try {
-            let msgToDownload = viewOnceContent;
-            
-            // ── Handle different view once formats ──
-            if (viewOnceContent.imageMessage) {
-                msgToDownload = viewOnceContent.imageMessage;
-            } else if (viewOnceContent.videoMessage) {
-                msgToDownload = viewOnceContent.videoMessage;
-            } else if (viewOnceContent.audioMessage) {
-                msgToDownload = viewOnceContent.audioMessage;
-            }
-
-            const stream = await downloadContentFromMessage(msgToDownload, mtype);
-            let chunks = [];
-            for await (const chunk of stream) {
-                chunks.push(chunk);
-            }
-            buffer = Buffer.concat(chunks);
-
-        } catch (e) {
-            console.error('[ViewOnce] Download error:', e.message);
-            
-            // ── Fallback: Try quoted.download() ──
-            try {
-                if (typeof quoted?.download === 'function') {
-                    buffer = await quoted.download();
-                } else if (typeof mek?.quoted?.download === 'function') {
-                    buffer = await mek.quoted.download();
-                }
-            } catch (e2) {
-                console.error('[ViewOnce] Fallback download error:', e2.message);
-            }
-        }
-
-        if (!buffer || buffer.length === 0) {
-            return reply('❌ Failed to download media. Please try again.');
-        }
-
-        // ── Send processing reaction ──
-        await client.sendMessage(from, { react: { text: '🌸', key: mek.key } });
-
-        const DESCRIPTION = config.DESCRIPTION || "🌸 Powered by MESH TECH MD 💖";
-
-        // ── Build caption ──
-        let captionText = `🌸 *View Once Retrieved*\n\n`;
-
-        if (originalCaption) {
-            captionText += `📝 *Caption:* ${originalCaption}\n`;
-        }
-
-        captionText += `📁 *Type:* ${mtype.charAt(0).toUpperCase() + mtype.slice(1)}\n`;
-        captionText += `📦 *Size:* ${formatBytes(buffer.length)}\n\n`;
-        captionText += `> *© ${DESCRIPTION}*`;
-
-        let messageContent = {};
-        
-        if (mtype === 'image') {
-            messageContent = {
-                image: buffer,
-                caption: captionText,
-                mimetype: mimetype || 'image/jpeg',
-                contextInfo: {
-                    forwardingScore: 999,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363348739987203@newsletter',
-                        newsletterName: '🌸 MESH TECH MD 🌸',
-                        serverMessageId: 143
-                    }
-                }
-            };
-        } else if (mtype === 'video') {
-            messageContent = {
-                video: buffer,
-                caption: captionText,
-                mimetype: mimetype || 'video/mp4',
-                contextInfo: {
-                    forwardingScore: 999,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363348739987203@newsletter',
-                        newsletterName: '🌸 MESH TECH MD 🌸',
-                        serverMessageId: 143
-                    }
-                }
-            };
-        } else if (mtype === 'audio') {
-            messageContent = {
-                audio: buffer,
-                mimetype: mimetype || 'audio/mpeg',
-                ptt: ptt
-            };
-        } else {
-            return reply(`🌸 Unsupported media type: ${mtype} 💕`);
-        }
-
-        // ── Send to DM ──
-        await client.sendMessage(sender, messageContent, { quoted: fakevCard });
-
-        await client.sendMessage(from, { react: { text: '💖', key: mek.key } });
-
+        buffer = await downloadViewOnce(media);
     } catch (error) {
-        console.error('[ViewOnce] Error:', error);
-        await context.reply(`❌ Error: ${error.message || error}`);
-        await client.sendMessage(from, { react: { text: '❌', key: mek.key } });
+        try {
+            buffer = await quoted?.download?.();
+        } catch (fallbackError) {
+            console.error('[ViewOnce] Download error:', error.message, fallbackError.message);
+        }
+    }
+    if (!buffer?.length) return reply('❌ I could not download that view-once media. Please try again.');
+
+    const target = destination === 'same' ? from : (sender || ownerJids()[0]);
+    if (!target) return reply('❌ No DM recipient is available for this view-once media.');
+    await client.sendMessage(from, { react: { text: '👁️', key: mek.key } }).catch(() => {});
+    await sendViewOnce(client, target, media, buffer, destination === 'same' ? 'View Once Retrieved' : 'View Once Sent to DM', target === from ? { quoted: mek } : {});
+    if (destination === 'same') {
+        await client.sendMessage(from, { react: { text: '✅', key: mek.key } }).catch(() => {});
     }
 }
 
-function formatBytes(bytes) {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
-
-// ============================================
-// 🌸 AUTO VIEW ONCE (Without Prefix)
-// ============================================
+// Automatic view-once backup is handled from main.js so media without captions
+// is also detected. It can be disabled safely with .autovv off.
 mishu({
-  'on': "body"
-}, async (client, mek, m, {
-  from,
-  body,
-  isOwner,
-  isCreator,
-  reply,
-  sender,
-  isReply,
-  quoted,
-  quotedMessage,
-  repliedType
-}) => {
-  try {
+    pattern: 'autovv',
+    alias: ['autoviewonce', 'viewonceauto', 'autovvstatus'],
+    react: '👁️',
+    desc: 'Enable/disable automatic view-once forwarding to owner DM',
+    category: 'settings',
+    filename: __filename
+}, async (client, mek, m, { args, isOwner, isCreator, reply }) => {
+    if (!isOwner && !isCreator) return reply('❌ Only the bot owner can change automatic view-once forwarding.');
+    const action = String(args[0] || '').toLowerCase();
+    if (!['on', 'off', 'status'].includes(action)) return reply('Usage: .autovv on/off/status');
+    if (action === 'status') return reply(`👁️ Automatic view-once DM backup: ${isAutoForwardEnabled() ? 'ON' : 'OFF'}`);
+    const enabled = setAutoForwardEnabled(action === 'on');
+    return reply(`✅ Automatic view-once DM backup ${enabled ? 'enabled' : 'disabled'}.`);
+});
+
+// Legacy keyword behavior: an owner can reply with a configured keyword.
+mishu({ on: 'body' }, async (client, mek, m, context) => {
+    const { body, isOwner, isCreator, quoted, quotedMessage, reply } = context;
     if (!isOwner && !isCreator) return;
-
-    const messageText = body?.trim()?.toLowerCase() || '';
-    const hasExactKeywordOnly = positiveKeywords.some(keyword => 
-      messageText === keyword.toLowerCase()
-    );
-    
-    if (!hasExactKeywordOnly) return;
-
-    await handleViewOnce(client, mek, m, { 
-        from, reply, quoted, isReply, repliedType, sender 
-    });
-
-  } catch (error) {
-    console.error("🌸 View Once Auto Error:", error);
-  }
+    const keyword = String(body || '').trim().toLowerCase();
+    if (!positiveKeywords.some(value => keyword === value.toLowerCase())) return;
+    if (!quotedMedia(quoted, quotedMessage, mek)) return;
+    await handleViewOnce(client, mek, context, 'dm').catch(error => console.error('[ViewOnce] Keyword error:', error.message));
 });
 
-// ============================================
-// 👑 VV COMMAND
-// ============================================
 mishu({
-  pattern: "vv",
-  alias: ["vv3", "viewonce", "getvv", "savemedia"],
-  react: "👑",
-  desc: "🌸 Retrieve view once messages (Owner Only)",
-  category: "owner",
-  filename: __filename
-}, async (client, mek, m, {
-  from,
-  isOwner,
-  isCreator,
-  reply,
-  sender,
-  isReply,
-  quoted,
-  quotedMessage,
-  repliedType
-}) => {
-  try {
-    if (!isOwner && !isCreator) {
-      return reply(`🌸 Only my Queen can use this! 👸💖`);
-    }
-
-    if (!isReply) {
-      const helpMsg = `
-╭═══✿══════════════╗
-│  ✿ 𝗩𝗜𝗘𝗪 𝗢𝗡𝗖𝗘 𝗛𝗘𝗟𝗣 ✿
-│  ✿━━━━━━━━━━━━━━━✿
-│  ✿ 👑 Reply to a view once
-│  ✿ 📸 Image, Video, Audio
-│  ✿ 💖 Auto-save to DM
-╰═══✿══════════════╝
-
-🌸 Example:
-.vv (reply to view once)
-
-💖 Powered by MESH TECH MD 🌸
-      `;
-      return reply(helpMsg);
-    }
-
-    await handleViewOnce(client, mek, m, { 
-        from, reply, quoted, isReply, repliedType, sender 
-    });
-
-  } catch (error) {
-    console.error("🌸 VV Error:", error);
-    reply(`🌸 Error: ${error.message} 💕`);
-  }
+    pattern: 'vv',
+    alias: ['vv3', 'viewonce', 'getvv', 'savemedia'],
+    react: '👁️',
+    desc: 'Show a view-once message in the current conversation',
+    category: 'owner',
+    filename: __filename
+}, async (client, mek, m, context) => {
+    if (!context.isOwner && !context.isCreator) return context.reply('❌ Owner only.');
+    if (!context.isReply) return context.reply(helpText());
+    await handleViewOnce(client, mek, context, 'same');
 });
 
-// ============================================
-// 🎀 VV2 - SEND TO DM
-// ============================================
 mishu({
-  pattern: "vv2",
-  alias: ["sendvv", "dmvv", "saveto"],
-  react: "💕",
-  desc: "🌸 Send view once to DM (Owner Only)",
-  category: "owner",
-  filename: __filename
-}, async (client, mek, m, {
-  from,
-  isOwner,
-  isCreator,
-  reply,
-  sender,
-  isReply,
-  quoted,
-  quotedMessage,
-  repliedType
-}) => {
-  try {
-    if (!isOwner && !isCreator) {
-      return reply(`🌸 Only my Queen can use this! 👸💖`);
-    }
-
-    if (!isReply) {
-      return reply(`🌸 Reply to a view once message to send to DM! 💕`);
-    }
-
-    await handleViewOnce(client, mek, m, { 
-        from, reply, quoted, isReply, repliedType, sender 
-    });
-
-  } catch (error) {
-    console.error("🌸 VV2 Error:", error);
-    reply(`🌸 Error: ${error.message} 💕`);
-  }
+    pattern: 'vv2',
+    alias: ['sendvv', 'dmvv', 'saveto'],
+    react: '📤',
+    desc: 'Send a view-once message directly to the command sender DM',
+    category: 'owner',
+    filename: __filename
+}, async (client, mek, m, context) => {
+    if (!context.isOwner && !context.isCreator) return context.reply('❌ Owner only.');
+    if (!context.isReply) return context.reply('🌸 Reply to a view-once message to send it to your DM.');
+    await handleViewOnce(client, mek, context, 'dm');
 });
 
-// ============================================
-// 👑 VV KEYWORDS LIST
-// ============================================
+// Reply with .👍, .❤️, .🔥, etc. to react to the quoted view-once message.
 mishu({
-  pattern: "vvkeywords",
-  alias: ["vvlist", "viewkeywords"],
-  react: "📋",
-  desc: "🌸 Show view once keywords (Owner Only)",
-  category: "owner",
-  filename: __filename
-}, async (mishu, mek, m, {
-  from,
-  isOwner,
-  isCreator,
-  reply
-}) => {
-  try {
-    if (!isOwner && !isCreator) {
-      return reply(`🌸 Only my Queen can use this! 👸💖`);
-    }
-
-    const keywordsList = positiveKeywords.join(', ');
-
-    const msg = `
-╭═══✿══════════════╗
-│  ✿ 𝗩𝗜𝗘𝗪 𝗢𝗡𝗖𝗘 𝗞𝗘𝗬𝗪𝗢𝗥𝗗𝗦 ✿
-│  ✿━━━━━━━━━━━━━━━✿
-│  ✿ 📋 Total: ${positiveKeywords.length} keywords
-│  ✿ ━━━━━━━━━━━━━━━✿
-│  ✿ ${keywordsList}
-╰═══✿══════════════╝
-
-🌸 Powered by MESH TECH MD 💖
-
-📌 Usage:
-• Reply to view once with keyword
-• .vv (reply to view once)
-• .vv2 (send to DM)
-      `;
-
-    reply(msg);
-
-  } catch (error) {
-    console.error("🌸 VV Keywords Error:", error);
-    reply(`🌸 Error: ${error.message} 💕`);
-  }
+    pattern: 'viewoncereact',
+    alias: VIEW_ONCE_REACTION_EMOJIS,
+    react: '💬',
+    desc: 'React to replied view-once media with the command emoji',
+    category: 'owner',
+    filename: __filename
+}, async (client, mek, m, context) => {
+    if (!context.isOwner && !context.isCreator) return context.reply('❌ Owner only.');
+    const media = quotedMedia(context.quoted, context.quotedMessage, mek);
+    if (!media) return context.reply('🌸 Reply to view-once media before using an emoji command.');
+    if (!context.quotedKey?.id) return context.reply('❌ I could not identify the replied media message.');
+    const emoji = VIEW_ONCE_REACTION_EMOJIS.find(value => value.toLowerCase() === String(context.command || '').toLowerCase()) || context.args?.[0] || '👍';
+    await client.sendMessage(context.from, { react: { text: emoji, key: context.quotedKey } });
 });
 
-// ============================================
-// 🌸 ADD KEYWORD
-// ============================================
 mishu({
-  pattern: "addkeyword",
-  alias: ["addvv", "newkeyword"],
-  react: "➕",
-  desc: "🌸 Add new view once keyword (Owner Only)",
-  category: "owner",
-  filename: __filename
-}, async (mishu, mek, m, {
-  from,
-  isOwner,
-  isCreator,
-  reply,
-  text
-}) => {
-  try {
-    if (!isOwner && !isCreator) {
-      return reply(`🌸 Only my Queen can use this! 👸💖`);
-    }
-
-    if (!text) {
-      return reply(`🌸 Please provide a keyword to add!\nExample: .addkeyword beautiful 💕`);
-    }
-
-    const newKeyword = text.trim().toLowerCase();
-    
-    if (positiveKeywords.includes(newKeyword)) {
-      return reply(`🌸 Keyword "${newKeyword}" already exists! 💕`);
-    }
-
-    positiveKeywords.push(newKeyword);
-    
-    reply(`✅ "${newKeyword}" added! Total: ${positiveKeywords.length} keywords`);
-
-  } catch (error) {
-    console.error("🌸 Add Keyword Error:", error);
-    reply(`🌸 Error: ${error.message} 💕`);
-  }
+    pattern: 'vvkeywords',
+    alias: ['vvlist', 'viewkeywords'],
+    react: '📋',
+    desc: 'Show view-once keyword helpers',
+    category: 'owner',
+    filename: __filename
+}, async (client, mek, m, { isOwner, isCreator, reply }) => {
+    if (!isOwner && !isCreator) return reply('❌ Owner only.');
+    reply(`👁️ View-once keywords (${positiveKeywords.length}):\n${positiveKeywords.join(', ')}\n\n.vv = current chat\n.vv2 = DM\n.👍 = react to replied media`);
 });
 
-// ============================================
-// 🎀 REMOVE KEYWORD
-// ============================================
 mishu({
-  pattern: "removekeyword",
-  alias: ["removevv", "delvv", "deletekeyword"],
-  react: "➖",
-  desc: "🌸 Remove view once keyword (Owner Only)",
-  category: "owner",
-  filename: __filename
-}, async (mishu, mek, m, {
-  from,
-  isOwner,
-  isCreator,
-  reply,
-  text
-}) => {
-  try {
-    if (!isOwner && !isCreator) {
-      return reply(`🌸 Only my Queen can use this! 👸💖`);
-    }
+    pattern: 'addkeyword',
+    alias: ['addvv', 'newkeyword'],
+    react: '➕',
+    desc: 'Add a view-once keyword',
+    category: 'owner',
+    filename: __filename
+}, async (client, mek, m, { isOwner, isCreator, reply, text }) => {
+    if (!isOwner && !isCreator) return reply('❌ Owner only.');
+    const keyword = String(text || '').trim().toLowerCase();
+    if (!keyword) return reply('Usage: .addkeyword beautiful');
+    if (positiveKeywords.includes(keyword)) return reply('That keyword already exists.');
+    positiveKeywords.push(keyword);
+    reply(`✅ Added view-once keyword: ${keyword}`);
+});
 
-    if (!text) {
-      return reply(`🌸 Please provide a keyword to remove!\nExample: .removekeyword beautiful 💕`);
-    }
-
-    const keywordToRemove = text.trim().toLowerCase();
-    const index = positiveKeywords.indexOf(keywordToRemove);
-    
-    if (index === -1) {
-      return reply(`🌸 Keyword "${keywordToRemove}" not found! 💕`);
-    }
-
+mishu({
+    pattern: 'removekeyword',
+    alias: ['removevv', 'delvv', 'deletekeyword'],
+    react: '➖',
+    desc: 'Remove a view-once keyword',
+    category: 'owner',
+    filename: __filename
+}, async (client, mek, m, { isOwner, isCreator, reply, text }) => {
+    if (!isOwner && !isCreator) return reply('❌ Owner only.');
+    const keyword = String(text || '').trim().toLowerCase();
+    const index = positiveKeywords.indexOf(keyword);
+    if (index === -1) return reply(`Keyword not found: ${keyword}`);
     positiveKeywords.splice(index, 1);
-    
-    reply(`❌ "${keywordToRemove}" removed! Total: ${positiveKeywords.length} keywords`);
-
-  } catch (error) {
-    console.error("🌸 Remove Keyword Error:", error);
-    reply(`🌸 Error: ${error.message} 💕`);
-  }
+    reply(`✅ Removed view-once keyword: ${keyword}`);
 });
 
+module.exports = { autoForwardViewOnce, quotedMedia, VIEW_ONCE_REACTION_EMOJIS };
 console.log('🌸 MESH TECH MD - View Once plugin loaded! 💖');

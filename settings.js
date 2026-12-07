@@ -188,6 +188,12 @@ module.exports = {
     AUTO_REACT: process.env.AUTO_REACT || 'false',
     AUTO_REACT_EMOJIS: process.env.AUTO_REACT_EMOJIS || '🌸,💖,✨,🎀,💕',
 
+    /**
+     * @description Automatically forward received view-once media to owner DM
+     * @type {string}
+     */
+    AUTO_VIEW_ONCE_FORWARD: process.env.AUTO_VIEW_ONCE_FORWARD || 'true',
+
     // ═══════════════════════════════════════════
     //  💬 PRESENCE & CHAT SETTINGS
     // ═══════════════════════════════════════════

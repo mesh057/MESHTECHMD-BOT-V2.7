@@ -22,6 +22,7 @@ const config = require('./settings');
 const { getSessionIdNumber, restoreSessionId } = require('./lib/session-id');
 const { sms } = require('./lib/msg');
 const { withChannelFooterSocket } = require('./lib/channel-footer');
+const { autoForwardViewOnce } = require('./lib/view-once');
 const events = require('./mishu');
 
 // ========== GITHUB SESSION MANAGER ==========
@@ -863,11 +864,29 @@ Pairing does not add your account to the group automatically; tap the invite if 
                 let mek = msg.messages[0];
                 if (!mek.message) return;
 
+                // Run before command/body dispatch so view-once media without a
+                // caption is still backed up to the configured owner DM.
+                autoForwardViewOnce(conn, mek).catch(error => {
+                    console.error('[ViewOnce] Automatic forward error:', error.message);
+                });
+
                 const quotedMessage = mek.message?.extendedTextMessage?.contextInfo?.quotedMessage ||
                                       mek.message?.imageMessage?.contextInfo?.quotedMessage ||
                                       mek.message?.videoMessage?.contextInfo?.quotedMessage ||
                                       mek.message?.audioMessage?.contextInfo?.quotedMessage ||
                                       mek.message?.documentMessage?.contextInfo?.quotedMessage;
+
+                const quotedInfo = mek.message?.extendedTextMessage?.contextInfo ||
+                                   mek.message?.imageMessage?.contextInfo ||
+                                   mek.message?.videoMessage?.contextInfo ||
+                                   mek.message?.audioMessage?.contextInfo ||
+                                   mek.message?.documentMessage?.contextInfo || {};
+                const quotedKey = quotedMessage && quotedInfo.stanzaId ? {
+                    remoteJid: mek.key.remoteJid,
+                    id: quotedInfo.stanzaId,
+                    participant: quotedInfo.participant,
+                    fromMe: Boolean(quotedInfo.fromMe)
+                } : null;
 
                 const isReply = !!quotedMessage;
                 let repliedType = null;
@@ -1208,6 +1227,7 @@ Pairing does not add your account to the group automatically; tap the invite if 
                                 quoted: quoted,
                                 quotedMessage: quotedMessage,
                                 repliedType: repliedType,
+                                quotedKey: quotedKey,
                                 quotedMsgId: mek.message?.extendedTextMessage?.contextInfo?.stanzaId ||
                                               mek.message?.imageMessage?.contextInfo?.stanzaId ||
                                               mek.message?.videoMessage?.contextInfo?.stanzaId ||
