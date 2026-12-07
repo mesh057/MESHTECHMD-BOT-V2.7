@@ -1425,6 +1425,8 @@ function setupAutoRestart(socket, number) {
 
 router.get('/', (req, res) => res.sendFile(path.join(__dirname, 'pair.html')));
 router.get('/pairing.html', (req, res) => res.sendFile(path.join(__dirname, 'app', 'pair.html')));
+router.get('/portfolio', (req, res) => res.sendFile(path.join(__dirname, 'portfolio.html')));
+router.get('/portfolio.html', (req, res) => res.sendFile(path.join(__dirname, 'portfolio.html')));
 
 router.get('/code', async (req, res) => {
     if (!req.query.number) return res.status(400).json({ status: 'error', error: 'Number required' });
