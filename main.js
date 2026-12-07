@@ -731,9 +731,14 @@ async function mishuPair(number, res = null, options = {}) {
         socketCreationTime.set(sanitizedNumber, Date.now());
         activeSockets.set(sanitizedNumber, conn);
         store.bind(conn.ev);
+        conn.ev.on('group-participants.update', update => {
+            GroupEvents(conn, update).catch(error => {
+                console.error('[GroupEvents] Participant event error:', error.message);
+            });
+        });
 
         setupCallHandlers(conn, number);
-        setupAutoRestart(conn, number);
+        setupAutoRestart(conn, number, state);
 
         conn.decodeJid = jid => {
             if (!jid) return jid;
@@ -1348,7 +1353,7 @@ async function setupCallHandlers(socket, number) {
 }
 
 // ========== AUTO RESTART ==========
-function setupAutoRestart(socket, number) {
+function setupAutoRestart(socket, number, authState = null) {
     const sanitizedNumber = String(number).replace(/[^0-9]/g, '');
 
     socket.ev.on('connection.update', async (update) => {
@@ -1366,7 +1371,7 @@ function setupAutoRestart(socket, number) {
         const statusCode = Number(error?.output?.statusCode ?? error?.statusCode ?? 0);
         const errorMessage = error?.message || 'No disconnect message supplied';
         const errorDetails = error?.output ? JSON.stringify(error.output) : errorMessage;
-        const registered = socket.authState?.creds?.registered === true;
+        const registered = authState?.creds?.registered === true || socket.authState?.creds?.registered === true;
         mishuLog(`Connection closed for ${sanitizedNumber}: status=${statusCode || 'unknown'}; ${errorDetails}`, 'warning');
 
         if (activeSockets.get(sanitizedNumber) === socket) activeSockets.delete(sanitizedNumber);
