@@ -233,6 +233,7 @@ const socketCreationTime = new Map();
 const processedMessages = new Set();
 const reconnectAttempts = new Map();
 const reconnectTimers = new Map();
+const credentialSaveQueues = new Map();
 
 // ============================================
 // 🔥 FIX: SESSION STATUS TRACKING (ADDED)
@@ -709,18 +710,22 @@ async function mishuPair(number, res = null, options = {}) {
             getMessage: async () => ({}),
         });
 
-        conn.ev.on('creds.update', async () => {
-            try {
+        conn.ev.on('creds.update', () => {
+            const previous = credentialSaveQueues.get(sanitizedNumber) || Promise.resolve();
+            const current = previous.catch(() => undefined).then(async () => {
                 await saveCreds();
                 if (GITHUB_TOKEN && GITHUB_REPO) {
-                    const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
-                    const creds = JSON.parse(fileContent);
-                    await saveSessionToGitHub(sanitizedNumber, creds, sessionPath);
-                    mishuLog(`💾 Session saved to GitHub for ${sanitizedNumber}`, 'success');
+                    const saved = await saveSessionToGitHub(sanitizedNumber, state.creds, sessionPath);
+                    if (saved) mishuLog(`💾 Session saved to GitHub for ${sanitizedNumber}`, 'success');
                 }
-            } catch (error) {
+            }).catch(error => {
                 mishuLog(`Credential persistence failed for ${sanitizedNumber}: ${error.message}`, 'error');
-            }
+            }).finally(() => {
+                if (credentialSaveQueues.get(sanitizedNumber) === current) {
+                    credentialSaveQueues.delete(sanitizedNumber);
+                }
+            });
+            credentialSaveQueues.set(sanitizedNumber, current);
         });
 
         socketCreationTime.set(sanitizedNumber, Date.now());
@@ -812,9 +817,7 @@ async function mishuPair(number, res = null, options = {}) {
                 
                 if (GITHUB_TOKEN && GITHUB_REPO) {
                     try {
-                        const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
-                        const creds = JSON.parse(fileContent);
-                        await saveSessionToGitHub(sanitizedNumber, creds, sessionPath);
+                        await saveSessionToGitHub(sanitizedNumber, state.creds, sessionPath);
                     } catch (e) {
                         console.error('[GitHub] Save on connect error:', e.message);
                     }
