@@ -54,6 +54,14 @@ test('configured group welcome event sends a mention', async () => {
   assert.match(sent[0].payload.text, /Welcome/);
 });
 
+test('connected welcome is guarded, sent before background initialization, and has a text fallback', () => {
+  assert.match(main, /const connectedWelcomeSent = new Set\(\);/);
+  assert.match(main, /if \(!connectedWelcomeSent\.has\(sanitizedNumber\)\)/);
+  assert.match(main, /await conn\.sendMessage\(userJid, \{\s*image:/);
+  assert.match(main, /await conn\.sendMessage\(userJid, \{ text: connectedMsg \}\)/);
+  assert.ok(main.indexOf('const connectedMsg = `') < main.indexOf('await arslanmd(conn)'), 'welcome should be attempted before channel initialization');
+});
+
 test('welcome handler supports the compatibility enable flag', () => {
   assert.match(groupEventsSource, /config\.GROUP_WELCOME === 'true' \|\| config\.WELCOME_ENABLE === 'true'/);
 });

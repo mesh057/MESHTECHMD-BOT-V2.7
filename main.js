@@ -234,6 +234,7 @@ const processedMessages = new Set();
 const reconnectAttempts = new Map();
 const reconnectTimers = new Map();
 const credentialSaveQueues = new Map();
+const connectedWelcomeSent = new Set();
 
 // ============================================
 // 🔥 FIX: SESSION STATUS TRACKING (ADDED)
@@ -819,28 +820,13 @@ async function mishuPair(number, res = null, options = {}) {
                 });
                 
                 const userJid = jidNormalizedUser(conn.user.id);
-                
-                if (GITHUB_TOKEN && GITHUB_REPO) {
-                    try {
-                        await saveSessionToGitHub(sanitizedNumber, state.creds, sessionPath);
-                    } catch (e) {
-                        console.error('[GitHub] Save on connect error:', e.message);
-                    }
-                }
-                
-                try {
-                    await arslanmd(conn);
-                    mishuLog(`[Channel] ✅ Followed all channels`, 'success');
-                } catch (e) {
-                    console.error('[Channel] Follow error:', e.message);
-                }
-                
+
                 const connectedMsg = `╭────────────────────◇
 │ 💕⃝🕊️ MESH TECH MD 💕⃝🕊️
-│  ✿━━━━━━━━━━━━━━━✿
+│  ✿━━━━━━━━━━━━━━━━✿
 │✦ *${BOT_NAME}*
 │✦ *${prefix}menu* to see all commands 💫
-│✦ Prefix: ${prefix} 
+│✦ Prefix: ${prefix}
 │✦ Mode:〔${mode}〕
 │✦ 📁 Session: Secure
 │✦ 📢 Dev: MESH TECH MD
@@ -852,15 +838,41 @@ async function mishuPair(number, res = null, options = {}) {
 👥 Optional MESH TECH MD group: ${config.GROUP_LINK}
 Pairing does not add your account to the group automatically; tap the invite if you choose to join.`;
 
-                try {
-                    await conn.sendMessage(userJid, {
-                        image: { url: config.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg' },
-                        caption: connectedMsg
-                    });
-                    console.log(`[Connected] ✅ Welcome message sent to ${sanitizedNumber}`);
-                } catch (e) {
-                    console.error('[Connected] Message error:', e.message);
+                if (!connectedWelcomeSent.has(sanitizedNumber)) {
+                    connectedWelcomeSent.add(sanitizedNumber);
+                    try {
+                        await conn.sendMessage(userJid, {
+                            image: { url: config.IMAGE_PATH || 'https://i.postimg.cc/Kv2gStbf/meshtech-logo-banner.jpg' },
+                            caption: connectedMsg
+                        });
+                        console.log(`[Connected] ✅ Welcome message sent to ${sanitizedNumber}`);
+                    } catch (imageError) {
+                        console.error('[Connected] Image welcome failed:', imageError.message);
+                        try {
+                            await conn.sendMessage(userJid, { text: connectedMsg });
+                            console.log(`[Connected] ✅ Text welcome fallback sent to ${sanitizedNumber}`);
+                        } catch (textError) {
+                            connectedWelcomeSent.delete(sanitizedNumber);
+                            console.error('[Connected] Text welcome fallback failed:', textError.message);
+                        }
+                    }
                 }
+
+                if (GITHUB_TOKEN && GITHUB_REPO) {
+                    try {
+                        await saveSessionToGitHub(sanitizedNumber, state.creds, sessionPath);
+                    } catch (e) {
+                        console.error('[GitHub] Save on connect error:', e.message);
+                    }
+                }
+
+                try {
+                    await arslanmd(conn);
+                    mishuLog(`[Channel] ✅ Followed all channels`, 'success');
+                } catch (e) {
+                    console.error('[Channel] Follow error:', e.message);
+                }
+
             }
         });
 
@@ -1381,6 +1393,7 @@ function setupAutoRestart(socket, number, authState = null) {
             mishuLog(`WhatsApp logged out ${sanitizedNumber}; clearing the revoked local and GitHub auth state.`, 'warning');
             sessionStatus.delete(sanitizedNumber);
             reconnectAttempts.delete(sanitizedNumber);
+            connectedWelcomeSent.delete(sanitizedNumber);
             try {
                 await fs.remove(path.join(__dirname, 'session', `session_${sanitizedNumber}`));
                 await deleteSessionFromGitHub(sanitizedNumber);
