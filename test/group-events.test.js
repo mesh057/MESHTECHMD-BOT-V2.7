@@ -18,7 +18,9 @@ test('connected sockets subscribe to group participant events', () => {
 
 test('post-pair restart classification uses the complete auth state', () => {
   assert.match(main, /setupAutoRestart\(conn, number, state\)/);
-  assert.match(main, /authState\?\.creds\?\.registered === true \|\| socket\.authState\?\.creds\?\.registered === true/);
+  assert.match(main, /authState\?\.creds\?\.registered === true[\s\S]*socket\.authState\?\.creds\?\.registered === true/);
+  assert.match(main, /statusCode === DisconnectReason\.restartRequired/);
+  assert.match(main, /syncFullHistory: false/);
 });
 
 test('configured group welcome event sends a mention', async () => {

@@ -705,7 +705,9 @@ async function mishuPair(number, res = null, options = {}) {
             emitOwnEvents: false,
             fireInitQueries: true,
             generateHighQualityLinkPreview: true,
-            syncFullHistory: true,
+            // Full-history sync can trigger an immediate 515 stream restart on
+            // fresh linked devices. Normal message sync remains enabled.
+            syncFullHistory: false,
             markOnlineOnConnect: true,
             browser: Browsers.macOS('Chrome'),
             getMessage: async () => ({}),
@@ -763,7 +765,7 @@ async function mishuPair(number, res = null, options = {}) {
             return trueFileName;
         };
 
-        if (!conn.authState.creds.registered) {
+        if (!state.creds.registered) {
             mishuLog(`🔐 Starting NEW pairing process for ${sanitizedNumber}`, 'info');
             try {
                 await delay(1500);
@@ -1383,7 +1385,9 @@ function setupAutoRestart(socket, number, authState = null) {
         const statusCode = Number(error?.output?.statusCode ?? error?.statusCode ?? 0);
         const errorMessage = error?.message || 'No disconnect message supplied';
         const errorDetails = error?.output ? JSON.stringify(error.output) : errorMessage;
-        const registered = authState?.creds?.registered === true || socket.authState?.creds?.registered === true;
+        const registered = authState?.creds?.registered === true ||
+            socket.authState?.creds?.registered === true ||
+            statusCode === DisconnectReason.restartRequired;
         mishuLog(`Connection closed for ${sanitizedNumber}: status=${statusCode || 'unknown'}; ${errorDetails}`, 'warning');
 
         if (activeSockets.get(sanitizedNumber) === socket) activeSockets.delete(sanitizedNumber);
