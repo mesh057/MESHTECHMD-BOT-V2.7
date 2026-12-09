@@ -8,6 +8,7 @@ const { mishu } = require('../mishu');
 const axios = require('axios');
 const { fakevCard } = require('../lib/fakevCard');
 const config = require('../config');
+const { arslanDownload } = require('../lib/arslan-api');
 
 // ============================================
 // 📌 API
@@ -62,63 +63,15 @@ mishu({
             }
         });
 
-        // New Facebook Downloader API
-        const api =
-            `https://arslan-apis-v2.vercel.app/download/fbdown?url=${encodeURIComponent(q)}`;
-
-        const { data } = await axios.get(api, {
-            timeout: 60000,
-            headers: {
-                "User-Agent": "Mozilla/5.0"
-            }
-        });
-
-        // API response check
-        if (
-            !data ||
-            data.status !== true ||
-            !data.result ||
-            data.result.status !== true
-        ) {
-            return reply(
-                "🌸 Facebook video fetching Error 💕"
-            );
-        }
-
-        const result = data.result;
-        const download = result.download || {};
-        const metadata = result.metadata || {};
-
-        // Prefer HD, fallback to SD, then 480p
-        const videoUrl =
-            download.hd ||
-            download.sd ||
-            download.p480 ||
-            null;
-
-        // No download URL
-        if (!videoUrl) {
-            return reply(
-                "🌸 Facebook video ka download link nahi mila 💕"
-            );
-        }
-
-        // Quality detect
-        let quality = "SD";
-
-        if (download.hd && videoUrl === download.hd) {
-            quality = "720p HD";
-        } else if (download.p480 && videoUrl === download.p480) {
-            quality = "480p";
-        } else if (download.sd && videoUrl === download.sd) {
-            quality = "360p SD";
-        }
+        const result = await arslanDownload('/download/fbdown', { url: q }, 'video');
+        const videoUrl = result.downloadUrl;
+        const quality = result.quality || "SD";
 
         // Caption
         const caption =
             `🌸 *Facebook Video*\n\n` +
             `🎬 *Quality:* ${quality}\n` +
-            `⏱ *Duration:* ${metadata.duration || "N/A"}\n\n` +
+            `⏱ *Duration:* ${result.duration || "N/A"}\n\n` +
             `👑 *Powered by MESH TECH MD*`;
 
         // Send video
@@ -134,14 +87,14 @@ mishu({
                 contextInfo: {
                     externalAdReply: {
                         title:
-                            metadata.title ||
+                            result.title ||
                             "Facebook Video",
 
                         body:
                             "Facebook Downloader",
 
                         thumbnailUrl:
-                            metadata.thumbnail ||
+                            result.thumbnail ||
                             undefined,
 
                         mediaType: 1,

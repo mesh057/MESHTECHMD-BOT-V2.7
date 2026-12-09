@@ -9,6 +9,7 @@ const { mishu } = require('../mishu');
 const axios = require('axios');
 const yts = require('yt-search');
 const { fakevCard } = require('../lib/fakevCard');
+const { arslanDownload } = require('../lib/arslan-api');
 
 // API Base URL
 const DC_BASE = 'https://apis.davidcyriltech.my.id';
@@ -59,19 +60,20 @@ async (mishu, mek, m, { from, reply, text }) => {
             caption: caption
         }, { quoted: fakevCard });
 
-        // STEP 3: Download MP3 via API
-        const apiUrl = `${DC_BASE}/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
-        const { data } = await axios.get(apiUrl, { timeout: 35000 });
-
-        const audioUrl = data?.result?.download_url || 
-                        data?.result?.downloadUrl || 
-                        data?.result?.url || 
-                        data?.url || 
-                        data?.link || 
-                        data?.result?.download?.url;
-
-        if (!audioUrl) {
-            throw new Error('Could not retrieve download link');
+        // STEP 3: Download MP3 via Arslan, then retain the legacy provider as fallback.
+        let audioUrl;
+        try {
+            audioUrl = (await arslanDownload('/download/ytmp3', { url: videoUrl }, 'audio')).downloadUrl;
+        } catch (arslanError) {
+            const apiUrl = `${DC_BASE}/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
+            const { data } = await axios.get(apiUrl, { timeout: 35000 });
+            audioUrl = data?.result?.download_url ||
+                data?.result?.downloadUrl ||
+                data?.result?.url ||
+                data?.url ||
+                data?.link ||
+                data?.result?.download?.url;
+            if (!audioUrl) throw arslanError;
         }
 
         // STEP 4: Send Audio

@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { fakevCard } = require('../lib/fakevCard');
 const { redxDownload } = require('../lib/redx-downloader');
+const { arslanDownload } = require('../lib/arslan-api');
 
 // ============ FFMPEG PATH SET ============
 ffmpeg.setFfmpegPath(ffmpegPath);
@@ -54,20 +55,9 @@ const APIS = {
     arslan: async (url, type) => {
         try {
             const endpoint = type === 'video' ? 'ytmp4' : 'ytmp3';
-            const response = await axios.get(`https://arslan-apis-v2.vercel.app/download/${endpoint}`, {
-                params: { url: url },
-                timeout: 30000
-            });
-            if (response.data?.status === true && response.data?.result?.download?.url) {
-                return {
-                    success: true,
-                    downloadUrl: response.data.result.download.url,
-                    title: response.data.result.metadata?.title || '🌸 Media',
-                    quality: response.data.result.metadata?.quality || (type === 'video' ? '360p' : '128kbps')
-                };
-            }
-            return { success: false };
+            return await arslanDownload(`/download/${endpoint}`, { url }, type, { timeout: 60000 });
         } catch (e) {
+            console.warn(`🌸 [VIDEO] Arslan API failed: ${e.message}`);
             return { success: false };
         }
     },

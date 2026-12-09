@@ -3,25 +3,30 @@ const yts = require('yt-search');
 const { mishu } = require('../mishu');
 const { fakevCard } = require('../lib/fakevCard');
 const { redxDownload } = require('../lib/redx-downloader');
+const { arslanDownload } = require('../lib/arslan-api');
 
 // API Base URL
 const BASE = 'https://apis.davidcyriltech.my.id';
 
 async function downloadAudio(videoUrl) {
     try {
-        return await redxDownload(videoUrl, 'audio');
-    } catch (redxError) {
-        const apiUrl = `${BASE}/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
-        const { data } = await axios.get(apiUrl, { timeout: 60000 });
-        const downloadUrl = data?.result?.download_url ||
-            data?.result?.downloadUrl || data?.result?.url || data?.url ||
-            data?.link || data?.result?.download?.url;
-        if (!downloadUrl) throw redxError;
-        return {
-            downloadUrl,
-            title: data?.result?.metadata?.title || '🎵 Audio',
-            thumbnail: data?.result?.metadata?.thumbnail || ''
-        };
+        return await arslanDownload('/download/ytmp3', { url: videoUrl }, 'audio');
+    } catch (arslanError) {
+        try {
+            return await redxDownload(videoUrl, 'audio');
+        } catch (redxError) {
+            const apiUrl = `${BASE}/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
+            const { data } = await axios.get(apiUrl, { timeout: 60000 });
+            const downloadUrl = data?.result?.download_url ||
+                data?.result?.downloadUrl || data?.result?.url || data?.url ||
+                data?.link || data?.result?.download?.url;
+            if (!downloadUrl) throw arslanError;
+            return {
+                downloadUrl,
+                title: data?.result?.metadata?.title || '🎵 Audio',
+                thumbnail: data?.result?.metadata?.thumbnail || ''
+            };
+        }
     }
 }
 
