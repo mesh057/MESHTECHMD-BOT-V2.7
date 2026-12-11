@@ -12,6 +12,7 @@ const cheerio = require("cheerio");
 const { URL } = require("url");
 const sharp = require("sharp");
 const config = require('../config');
+const { arslanGet, extractMediaItems } = require('../lib/arslan-api');
 
 // ============================================
 // 📌 CONFIG
@@ -32,6 +33,11 @@ async function getThumbnailBuffer(url) {
     }
 }
 
+async function arslanMovieSearch(query) {
+    const payload = await arslanGet('/movie/moviesearch', { q: query }, { timeout: 45000 });
+    return extractMediaItems(payload);
+}
+
 // ============================================
 // 🎬 MAIN COMMAND - WITH INTERACTIVE BUTTONS
 // ============================================
@@ -47,6 +53,20 @@ mishu({
     if (!query) return reply("🔎 *Please provide a movie name!*\n\nExample: .movie Animal");
 
     try {
+        // Prefer the authenticated Arslan movie API. The established MP4Moviez
+        // flow remains available when the API is unavailable or returns no rows.
+        try {
+            const apiResults = await arslanMovieSearch(query);
+            if (apiResults.length) {
+                const lines = apiResults.map((item, index) =>
+                    `${index + 1}. ${item.title}${item.description ? ` — ${item.description}` : ''}${item.url ? `\n   ${item.url}` : ''}`
+                );
+                return reply(`🎬 *ARSLAN MOVIE SEARCH*\n\n🔎 *Results for:* ${query}\n\n${lines.join('\n')}\n\nUse the listed link to continue downloading.`);
+            }
+        } catch (apiError) {
+            console.warn(`[Movies] Arslan API unavailable, using existing provider: ${apiError.message}`);
+        }
+
         // ── Reactions ──────────────────────────────────────────
         const reactions = ['⏳', '🔄', '🔍'];
         for (const emoji of reactions) {
